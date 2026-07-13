@@ -6,7 +6,7 @@ from backend.orchestrator.state import InterviewState
 
 # Downstream agent endpoint URLs
 AGENTS = {
-    "resume_screening": "http://localhost:8020",
+    "resume_screening": "http://localhost:8015",
     "candidate_profile": "http://localhost:8030",
     "interview_planner": "http://localhost:8050",
     "conversational_ai": "http://localhost:8060",

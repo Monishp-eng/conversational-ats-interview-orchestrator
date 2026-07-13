@@ -15,7 +15,7 @@ class RAGSettings(SharedSettings):
     MILVUS_COLLECTION_NAME: str = Field(default="interview_knowledge", description="Milvus collection name")
 
     # Local RAG Service Settings
-    RAG_PORT: int = Field(default=8002, description="Local running port for RAG agent")
+    RAG_PORT: int = Field(default=8040, description="Local running port for RAG agent")
     EMBEDDING_MODEL_NAME: str = Field(default="sentence-transformers/all-MiniLM-L6-v2", description="Embedding model name")
 
 # Singleton instance of settings
