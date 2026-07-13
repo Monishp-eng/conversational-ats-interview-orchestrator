@@ -1,0 +1,51 @@
+import os
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field
+
+class SharedSettings(BaseSettings):
+    """
+    Central configuration settings loaded from environment variables and .env file.
+    This module is imported by all agents to ensure consistent database, redis,
+    and remote model endpoints.
+    """
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+    # Local Service Ports & Connection URLs
+    PORT: int = Field(default=8000, description="Local running port for the FastAPI agent")
+    DATABASE_URL: str = Field(
+        default="postgresql://postgres:postgres@localhost:5432/hr_db",
+        description="PostgreSQL Database Connection URL"
+    )
+    REDIS_URL: str = Field(
+        default="redis://localhost:6379/0",
+        description="Redis server URL"
+    )
+
+    # Remote Linux Model Serving Endpoints
+    MODEL_SERVER_URL: str = Field(
+        default="http://localhost:11434",
+        description="URL of remote Linux LLM server (e.g. Ollama/vLLM)"
+    )
+    WHISPER_SERVER_URL: str = Field(
+        default="http://localhost:9000",
+        description="URL of remote Linux Whisper transcription server"
+    )
+    OCR_SERVER_URL: str = Field(
+        default="http://localhost:9001",
+        description="URL of remote Linux Document parsing/OCR server"
+    )
+
+    # Authentication Parameters
+    JWT_SECRET: str = Field(
+        default="SUPER_SECRET_JWT_KEY_CHANGE_IN_PRODUCTION",
+        description="JWT Encryption Key"
+    )
+    JWT_ALGORITHM: str = Field(default="HS256", description="JWT Encryption algorithm")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=120, description="JWT session token duration in minutes")
+
+# Singleton instance of settings
+settings = SharedSettings()
