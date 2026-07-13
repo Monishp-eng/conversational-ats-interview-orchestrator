@@ -65,6 +65,7 @@ services:
   milvus:
     image: milvusdb/milvus:v2.4.0
     container_name: remote-milvus
+    command: ["milvus", "run", "standalone"]
     ports:
       - "19530:19530"
     environment:
