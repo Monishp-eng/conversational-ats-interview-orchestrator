@@ -49,7 +49,7 @@ You are responsible for generating the final candidate report card, rendering da
   - Create `main.py` in `backend/agents/decision_reporting/`.
   - Expose `/api/v1/report/generate` returning mock scoring and report details.
 - [ ] **Day 2: Report Aggregator SQL**
-  - Query PostgreSQL to load the complete evaluation logs from Akshya, Shailaja, Ist, and Sabarish.
+  - Query PostgreSQL to load the complete evaluation logs from Akshya, Shailaja, Ist, and Sabareesh.
 - [ ] **Day 3: LLM Synthesis Prompt**
   - Construct a decision prompt containing all candidate performance vectors.
   - Instruct the model to summarize strengths, weaknesses, and recommend a hiring decision.

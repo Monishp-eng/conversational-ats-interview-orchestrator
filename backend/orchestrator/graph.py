@@ -21,11 +21,11 @@ AGENTS = {
 
 async def screen_resume_node(state: InterviewState) -> Dict[str, Any]:
     """
-    Calls Sabarish's Resume Screening Agent.
+    Calls Sabareesh's Resume Screening Agent.
     """
     print("[Orchestrator] Running Resume Screening Node...")
     # In a full run, we would call: POST /api/v1/resume/screen
-    # For now, let's simulate calling Sabarish's agent:
+    # For now, let's simulate calling Sabareesh's agent:
     try:
         async with httpx.AsyncClient() as client:
             response = await client.post(

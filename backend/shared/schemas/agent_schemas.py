@@ -33,7 +33,7 @@ class LoginResponse(BaseModel):
 
 
 # ==========================================
-# 2. Resume Screening (Sabarish)
+# 2. Resume Screening (Sabareesh)
 # ==========================================
 
 class ScreenResponse(BaseModel):

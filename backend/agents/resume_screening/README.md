@@ -1,5 +1,5 @@
 # 📄 Resume Screening Agent
-**Developer:** Sabarish
+**Developer:** Sabareesh
 
 ## 📋 Responsibilities
 You are responsible for the initial ingestion and scoring of the candidate's CV/Resume:
@@ -39,7 +39,7 @@ You are responsible for the initial ingestion and scoring of the candidate's CV/
 
 ---
 
-## 📅 Sabarish's Implementation Checklist
+## 📅 Sabareesh's Implementation Checklist
 
 - [ ] **Day 1: Setup & Mock Endpoint**
   - Create `main.py` inside `backend/agents/resume_screening/`.

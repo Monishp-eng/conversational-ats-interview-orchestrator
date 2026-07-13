@@ -67,4 +67,4 @@ Your module converts the raw parsed text from the resume screening step into a s
 - [ ] **Day 3: Database Storage Integration**
   - Write database insertion logic to save the candidate profile JSON in the database (linked to `candidate_id` and the current active interview session).
 - [ ] **Day 4: Integration with screening**
-  - Connect with Sabarish's output data structure to verify clean transition from screen → profile.
+  - Connect with Sabareesh's output data structure to verify clean transition from screen → profile.

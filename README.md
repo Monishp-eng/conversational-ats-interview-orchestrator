@@ -16,7 +16,7 @@ An enterprise-grade, Conversational AI-first HR Recruitment and Interview Platfo
                        Resume Upload
                                │
                                ▼
-                  Resume Screening Agent (Sabarish)
+                  Resume Screening Agent (Sabareesh)
                                │
              ┌─────────────────┴─────────────────┐
              │                                   │
@@ -69,7 +69,7 @@ The project is split among **8 members** as follows:
 | **Santhosh** | **Project Manager & QA Lead** | [`docs/santhosh.md`](./docs/santhosh.md) | Progress coordination, verifying developer task milestones, schema and API compliance audits. |
 | **Sanjai** | Conversational Core & Soft Skills | [`backend/agents/conversational_ai/`](./backend/agents/conversational_ai/) & [`backend/agents/communication_integrity/`](./backend/agents/communication_integrity/) | Voice conversation flow, Whisper STT client, ElevenLabs TTS, and fluency/grammar evaluation. |
 | **Sherwin** | Auth Agent | [`backend/agents/auth/`](./backend/agents/auth/) | Sign up, login, JWT token generation, PostgreSQL session tables |
-| **Sabarish** | **Resume Screening & PM Assistant** | [`backend/agents/resume_screening/`](./backend/agents/resume_screening/) & [`docs/sabarish.md`](./docs/sabarish.md) | PDF parsing, OCR, ATS scoring, and partnering with Santhosh to monitor task workflow and git progress. |
+| **Sabareesh** | **Resume Screening & PM Assistant** | [`backend/agents/resume_screening/`](./backend/agents/resume_screening/) & [`docs/sabareesh.md`](./docs/sabareesh.md) | PDF parsing, OCR, ATS scoring, and partnering with Santhosh to monitor task workflow and git progress. |
 | **Kiruthiga** | RAG Agent | [`backend/agents/rag/`](./backend/agents/rag/) | Milvus vector database, chunking loader, hybrid text search (BGE-M3) |
 | **Akshya** | Tech Evaluation & DevOps | [`backend/agents/technical_evaluation/`](./backend/agents/technical_evaluation/) & [`docs/model_setup_guide.md`](./docs/model_setup_guide.md) | Technical transcript answers scoring, deploying remote Linux model containers (Ollama/Gemma3, Whisper). |
 | **Shailaja** | Coding Assessment | [`backend/agents/coding_assessment/`](./backend/agents/coding_assessment/) | Coding challenges database, secure sandbox code runner, test cases checks |
