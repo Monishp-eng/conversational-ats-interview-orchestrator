@@ -1,0 +1,34 @@
+# ====================================================================
+# Conversational ATS Interview Orchestrator - Core Dependencies
+# ====================================================================
+
+# Web Framework & API Layer
+fastapi>=0.100.0
+uvicorn>=0.22.0
+httpx>=0.24.0
+pydantic>=2.0
+pydantic-settings>=2.0
+python-multipart>=0.0.6
+
+# Relational DB & Cache Store
+SQLAlchemy>=2.0.0
+psycopg2-binary>=2.9.6
+redis>=4.6.0
+
+# Authentication & Security
+PyJWT>=2.7.0
+passlib[bcrypt]>=1.7.4
+
+# LangGraph state machine orchestrator
+langgraph>=0.0.10
+
+# Resume Screening & Parsing (Sabareesh)
+docling>=1.0.0
+pypdf>=3.10.0
+
+# RAG & Milvus Database Integration (Kiruthiga)
+pymilvus>=2.4.0
+sentence-transformers>=2.2.2
+
+# Conversational Voice & Whisper Speech-to-Text (Sanjai & Akshya)
+faster-whisper>=0.7.0
