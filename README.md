@@ -65,7 +65,9 @@ The project is split among **8 members** as follows:
 
 | Member | Role / Component | Folder | Key Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **Monish P** | **Project Lead & Chief AI Architect** | [`backend/gateway/`](./backend/gateway/) & [`backend/orchestrator/`](./backend/orchestrator/) & [`backend/agents/candidate_profile/`](./backend/agents/candidate_profile/) & [`backend/agents/interview_planner/`](./backend/agents/interview_planner/) | Gateway routing, LangGraph orchestrator state loop, candidate profile conversion, and dynamic interview planner. |
+| **Monish P** | **Project Lead & Chief AI Architect** | [`docs/monish_p.md`](./docs/monish_p.md) | Technical architecture overview, master DB schemas, code review and branch merges. |
+| **Siddharth** | Gateway & Orchestration | [`backend/gateway/`](./backend/gateway/) & [`backend/orchestrator/`](./backend/orchestrator/) & [`docs/siddharth.md`](./docs/siddharth.md) | API Gateway routing, CORS headers, JWT decoding, and compiling LangGraph workflows. |
+| **Sivabalaji** | Profile & Planner Agents | [`backend/agents/candidate_profile/`](./backend/agents/candidate_profile/) & [`backend/agents/interview_planner/`](./backend/agents/interview_planner/) & [`docs/sivabalaji.md`](./docs/sivabalaji.md) | Parsing CV text to JSON profiles via remote LLM, and compiling customized candidate interview plans. |
 | **Santhosh** | **Project Manager & QA Lead** | [`docs/santhosh.md`](./docs/santhosh.md) | Progress coordination, verifying developer task milestones, schema and API compliance audits. |
 | **Sanjai** | Conversational Core & Soft Skills | [`backend/agents/conversational_ai/`](./backend/agents/conversational_ai/) & [`backend/agents/communication_integrity/`](./backend/agents/communication_integrity/) | Voice conversation flow, Whisper STT client, ElevenLabs TTS, and fluency/grammar evaluation. |
 | **Sherwin** | Auth Agent | [`backend/agents/auth/`](./backend/agents/auth/) | Sign up, login, JWT token generation, PostgreSQL session tables |
