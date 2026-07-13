@@ -74,7 +74,7 @@ The project is split among **8 members** as follows:
 | **Sabareesh** | **Resume Screening & PM Assistant** | [`backend/agents/resume_screening/`](./backend/agents/resume_screening/) & [`docs/sabareesh.md`](./docs/sabareesh.md) | PDF parsing, OCR, ATS scoring, and partnering with Santhosh to monitor task workflow and git progress. |
 | **Kiruthiga** | RAG Agent | [`backend/agents/rag/`](./backend/agents/rag/) | Milvus vector database, chunking loader, hybrid text search (BGE-M3) |
 | **Akshya** | Tech Evaluation & DevOps | [`backend/agents/technical_evaluation/`](./backend/agents/technical_evaluation/) & [`docs/model_setup_guide.md`](./docs/model_setup_guide.md) | Technical transcript answers scoring, deploying remote Linux model containers (Ollama/Gemma3, Whisper). |
-| **Shaylaja** | Email & Alerts Agent | [`backend/agents/notification/`](./backend/agents/notification/) & [`docs/shaylaja.md`](./docs/shaylaja.md) | Sending transactional candidate emails, Jinja2 PDF scorecards templates, system Slack/Discord alerts. |
+| **Shaylaja** | Email & Notifications Agent | [`backend/agents/notification/`](./backend/agents/notification/) & [`docs/shaylaja.md`](./docs/shaylaja.md) | Sending transactional candidate emails, scheduling updates, and recruiter HTML scorecard templates. |
 
 ---
 
