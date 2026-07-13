@@ -16,22 +16,22 @@ You own the candidate profile extraction and dynamic agenda planning microservic
 ---
 
 ## 🔌 API Endpoint Checklist
-* [ ] `POST /api/v1/profile/generate` – Structure raw text into JSON.
-* [ ] `POST /api/v1/planner/create` – Create customized interview plan.
+* [x] `POST /api/v1/profile/generate` – Structure raw text into JSON.
+* [x] `POST /api/v1/planner/create` – Create customized interview plan.
 
 ---
 
 ## 📅 Your Weekly Milestones
 
-- [ ] **Day 1: Microservices Setup & Mocking**
+- [x] **Day 1: Microservices Setup & Mocking**
   - Verify and run `backend/agents/candidate_profile/main.py` and `backend/agents/interview_planner/main.py`.
   - Expose endpoints returning static mock JSON structures for profiles and plans.
-- [ ] **Day 2: Structured Candidate Extraction**
+- [x] **Day 2: Structured Candidate Extraction**
   - Implement the LLM parser prompt to extract skills, projects, education, and certifications.
   - Save the resulting JSON object in the `candidate_profiles` table.
-- [ ] **Day 3: RAG Retrieval & Planner Prompting**
+- [x] **Day 3: RAG Retrieval & Planner Prompting**
   - Write HTTP client to call Kiruthiga's RAG Agent (`http://localhost:8040/api/v1/rag/retrieve`).
   - Draft the planner prompt to assemble candidate info and grading criteria into 5-7 checklist steps.
-- [ ] **Day 4: Session Sync & Storage**
+- [x] **Day 4: Session Sync & Storage**
   - Link the generated checklist to the active SQL `interview_sessions` and `interview_plans` tables.
   - Verify data compatibility with Sabareesh (Resume) and Sanjai (Conversational core).
