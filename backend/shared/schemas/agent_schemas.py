@@ -153,29 +153,6 @@ class TechnicalEvalResponse(BaseModel):
     key_skills_verified: List[str]
 
 
-# ==========================================
-# 8. Coding Assessment (Shaylaja)
-# ==========================================
-
-class CodingEvalRequest(BaseModel):
-    session_id: str
-    problem_id: str
-    language: str = "python"
-    candidate_code: str
-
-class ComplexityAnalysis(BaseModel):
-    time_complexity: str
-    space_complexity: str
-
-class CodingEvalResponse(BaseModel):
-    coding_score: float
-    test_cases_passed: int
-    total_test_cases: int
-    execution_time_ms: float
-    complexity_analysis: ComplexityAnalysis
-    feedback: str
-    errors: Optional[str] = None
-
 
 # ==========================================
 # 9. Communication, Integrity & Reporting (Ist)

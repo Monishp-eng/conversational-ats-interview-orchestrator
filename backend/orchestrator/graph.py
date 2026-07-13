@@ -11,7 +11,6 @@ AGENTS = {
     "interview_planner": "http://localhost:8050",
     "conversational_ai": "http://localhost:8060",
     "technical_eval": "http://localhost:8070",
-    "coding_eval": "http://localhost:8080",
     "decision_reporting": "http://localhost:8090"
 }
 
@@ -103,12 +102,11 @@ async def converse_node(state: InterviewState) -> Dict[str, Any]:
 
 async def evaluations_node(state: InterviewState) -> Dict[str, Any]:
     """
-    Invokes Akshya's Technical Evaluation and Shaylaja's Coding Assessment
-    agents in parallel based on the current interview stage, updating scores.
+    Invokes Akshya's Technical Evaluation agent to grade candidate answers.
     """
-    print("[Orchestrator] Running Parallel Evaluations Node...")
-    # Gather logs and submit to eval ports 8070 (Akshya) and 8080 (Shaylaja)
-    return {"evaluations": {"technical_score": 85.0, "coding_score": 90.0}}
+    print("[Orchestrator] Running Technical Evaluations Node...")
+    # Gather logs and submit to eval port 8070 (Akshya)
+    return {"evaluations": {"technical_score": 85.0}}
 
 async def decision_node(state: InterviewState) -> Dict[str, Any]:
     """

@@ -34,12 +34,12 @@ An enterprise-grade, Conversational AI-first HR Recruitment and Interview Platfo
                                                 ▼
                                  Conversational Interview Agent (Monish)
                                                 │
-              ┌───────────────┬────────────────┬────────────────┬───────────────┐
-              ▼               ▼                ▼               ▼
-       Technical        Communication      Integrity       Coding
-       Evaluation         Evaluation       Monitoring     Assessment
-         (Akshya)             (Ist)            (Ist)       (Shaylaja)
-              └───────────────┴────────────────┴────────────────┴───────────────┘
+              ┌───────────────┬────────────────┬────────────────┐
+              ▼               ▼                ▼
+       Technical        Communication      Integrity
+       Evaluation         Evaluation       Monitoring
+         (Akshya)             (Ist)            (Ist)
+              └───────────────┴────────────────┴────────────────┘
                                                 │
                                                 ▼
                                     Decision & Report Agent (Ist)
@@ -74,7 +74,6 @@ The project is split among **8 members** as follows:
 | **Sabareesh** | **Resume Screening & PM Assistant** | [`backend/agents/resume_screening/`](./backend/agents/resume_screening/) & [`docs/sabareesh.md`](./docs/sabareesh.md) | PDF parsing, OCR, ATS scoring, and partnering with Santhosh to monitor task workflow and git progress. |
 | **Kiruthiga** | RAG Agent | [`backend/agents/rag/`](./backend/agents/rag/) | Milvus vector database, chunking loader, hybrid text search (BGE-M3) |
 | **Akshya** | Tech Evaluation & DevOps | [`backend/agents/technical_evaluation/`](./backend/agents/technical_evaluation/) & [`docs/model_setup_guide.md`](./docs/model_setup_guide.md) | Technical transcript answers scoring, deploying remote Linux model containers (Ollama/Gemma3, Whisper). |
-| **Shaylaja** | Coding Assessment | [`backend/agents/coding_assessment/`](./backend/agents/coding_assessment/) & [`docs/shaylaja.md`](./docs/shaylaja.md) | Coding challenges database, secure sandbox code runner, test cases checks |
 
 ---
 

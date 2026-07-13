@@ -99,7 +99,6 @@ class EvaluationResult(Base):
     # Segment Scores
     resume_score = Column(Float, default=0.0)
     technical_score = Column(Float, default=0.0)
-    coding_score = Column(Float, default=0.0)
     communication_score = Column(Float, default=0.0)
     integrity_score = Column(Float, default=100.0)
     overall_score = Column(Float, default=0.0)
