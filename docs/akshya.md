@@ -1,0 +1,34 @@
+# 🧠 Akshya — Technical Evaluation Agent
+
+## 📋 Responsibilities
+You are responsible for grading the candidate's answers to technical questions. You inspect the text transcripts of the interview turns.
+
+1. **Answer Grading**: Compare the candidate's transcribed answer against the grounded RAG grading rubric.
+2. **Correctness, Depth & Reasoning Analysis**: Grade if the candidate's answer is accurate, detailed, and displays structured reasoning.
+3. **Score Calculation**: Return a structured JSON containing a numerical score (0-100) and qualitative feedback.
+4. **Asynchronous Triggering**: Design the API to be easily queryable by Santhosh's Orchestrator after each technical segment.
+
+## 🛠️ Tech Stack
+* **Framework**: FastAPI (Python 3.11)
+* **Model Server**: Central Linux LLM server (via `MODEL_SERVER_URL` in env).
+* **Validation**: Pydantic models for strict structure parsing.
+
+---
+
+## 🔌 API Endpoint Checklist
+* [ ] `POST /api/v1/eval/technical` – Grade candidate's response against rubric.
+
+---
+
+## 📅 Your Weekly Milestones
+
+- [ ] **Day 1: Setup & Mocking**
+  - Create a FastAPI service in `backend/agents/technical_evaluation/`.
+  - Expose `/eval/technical` returning a mock scoring response.
+- [ ] **Day 2: LLM Evaluation Prompt**
+  - Design a prompt instructing the remote model to evaluate candidate responses against provided rubrics.
+  - Require the LLM to output details of its grading parameters (correctness, depth, reasoning) first, then determine the final score.
+- [ ] **Day 3: Pydantic Validation**
+  - Integrate Pydantic models to parse and enforce JSON fields returned from the LLM.
+- [ ] **Day 4: Batch testing**
+  - Run tests with correct, partially correct, and incorrect mock transcript answers. Verify that scores are correctly calibrated.
