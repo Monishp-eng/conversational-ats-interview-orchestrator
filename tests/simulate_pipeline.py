@@ -3,10 +3,9 @@ import os
 import httpx
 import asyncio
 from sqlalchemy import create_engine, text
-
-# Add root folder to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import time
 from backend.shared.config import settings
 
 # DB URL for verification
@@ -18,6 +17,7 @@ async def run_simulation():
     print("🚀 STARTING CONVERSATIONAL ATS INTEGRATION SIMULATION")
     print("=" * 60)
     
+    unique_id = int(time.time())
     candidate_id = "f81d4fae-7dec-11d0-a765-00a0c91e6bf6"
     session_id = "a3c8e4d2-7b8c-4a3d-8e6f-9c0b2d4e6f8a"
     jwt_token = ""
@@ -32,7 +32,7 @@ async def run_simulation():
                 "http://localhost:8010/api/v1/auth/signup",
                 json={
                     "full_name": "Integration Test Candidate",
-                    "email": "candidate@example.com",
+                    "email": f"candidate_{unique_id}@example.com",
                     "password": "securepassword123"
                 },
                 timeout=5.0
