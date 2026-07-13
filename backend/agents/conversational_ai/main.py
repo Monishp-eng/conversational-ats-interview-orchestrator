@@ -1,0 +1,25 @@
+import logging
+
+import uvicorn
+from fastapi import FastAPI
+
+from config import settings
+from routes import router
+
+app = FastAPI(
+    title="Conversational Interview Agent",
+    version="0.1.0",
+    description="Audio-driven candidate-facing interview conversation service.",
+)
+app.include_router(router)
+
+logging.basicConfig(level=getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO))
+
+
+@app.get("/", tags=["health"])
+async def health_check() -> dict:
+    return {"status": "ok", "service": "conversational_ai"}
+
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, log_level=settings.LOG_LEVEL.lower())
