@@ -1,5 +1,5 @@
 # 💻 Coding Assessment Agent
-**Developer:** Shailaja
+**Developer:** Shaylaja
 
 ## 📋 Responsibilities
 You are responsible for generating, executing, and grading candidate coding challenges (Python, Java, SQL, System Design):
@@ -43,7 +43,7 @@ You are responsible for generating, executing, and grading candidate coding chal
 
 ---
 
-## 📅 Shailaja's Coding Agent Implementation Checklist
+## 📅 Shaylaja's Coding Agent Implementation Checklist
 
 - [ ] **Day 1: Setup & Mocking**
   - Create `main.py` in `backend/agents/coding_assessment/`.

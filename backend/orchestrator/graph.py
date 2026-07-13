@@ -103,11 +103,11 @@ async def converse_node(state: InterviewState) -> Dict[str, Any]:
 
 async def evaluations_node(state: InterviewState) -> Dict[str, Any]:
     """
-    Invokes Akshya's Technical Evaluation and Shailaja's Coding Assessment
+    Invokes Akshya's Technical Evaluation and Shaylaja's Coding Assessment
     agents in parallel based on the current interview stage, updating scores.
     """
     print("[Orchestrator] Running Parallel Evaluations Node...")
-    # Gather logs and submit to eval ports 8070 (Akshya) and 8080 (Shailaja)
+    # Gather logs and submit to eval ports 8070 (Akshya) and 8080 (Shaylaja)
     return {"evaluations": {"technical_score": 85.0, "coding_score": 90.0}}
 
 async def decision_node(state: InterviewState) -> Dict[str, Any]:

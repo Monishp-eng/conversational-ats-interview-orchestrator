@@ -154,7 +154,7 @@ class TechnicalEvalResponse(BaseModel):
 
 
 # ==========================================
-# 8. Coding Assessment (Shailaja)
+# 8. Coding Assessment (Shaylaja)
 # ==========================================
 
 class CodingEvalRequest(BaseModel):
