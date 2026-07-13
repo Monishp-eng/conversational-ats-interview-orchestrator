@@ -1,35 +1,40 @@
-# 👤 Monish P — Candidate Profile & Interview Planning Agent
+# 👑 Monish P — Project Lead & Chief AI Architect
 
 ## 📋 Responsibilities
-You convert raw resume texts into structured profile summaries, then create a dynamic, candidate-specific interview plan based on the Job Description and RAG context.
+You are the **Chief AI Architect & Project Lead**. You own the technical core, API gateway routing, LangGraph orchestration, database design, and the Candidate Profile & Interview Planner Agents.
 
-1. **Profile Generation**: Receive raw text from the resume scanner and use the LLM to extract structured details (skills, projects, education).
-2. **Context Assembly**: Request grading rubrics from Kiruthiga's RAG Agent targeting candidate's skills.
-3. **Plan Synthesis**: Generate a step-by-step interview agenda (Intro → Projects → Skills Assessment → Coding → Closing).
-4. **Save Session Plan**: Save the profile JSON and interview steps list in the database under candidate sessions.
+1. **LangGraph Orchestrator**: Direct the state transition flow between the Resume Screening Agent, Profile Agent, Conversational AI, and the individual evaluation nodes.
+2. **API Gateway**: Manage the single entrypoint for the frontend client (FastAPI Gateway) to route HTTP/WebSockets traffic safely.
+3. **Database Schema & Code Merges**: Maintain central PostgreSQL schemas, SQLAlchemy models, and merge developers' pull requests.
+4. **Candidate Profile & Planner Agents**: Develop the profile parser and dynamic step-by-step interview plan generator.
 
 ## 🛠️ Tech Stack
-* **Framework**: FastAPI (Python 3.11)
+* **Frameworks**: FastAPI, LangGraph, SQLAlchemy/SQLModel
+* **Databases**: PostgreSQL (relational schemas), Redis (real-time caches)
 * **Model Server**: Central Linux LLM server (via `MODEL_SERVER_URL` in env).
-* **Database**: PostgreSQL (SQLAlchemy schema imports).
 
 ---
 
 ## 🔌 API Endpoint Checklist
 * [ ] `POST /api/v1/profile/generate` – Convert raw CV text to structured JSON profile.
 * [ ] `POST /api/v1/planner/create` – Fetch profile + JD, query RAG, and generate sequenced checklist steps.
+* [ ] Gateway endpoints & LangGraph Orchestrator routes.
 
 ---
 
 ## 📅 Your Weekly Milestones
 
-- [ ] **Day 1: Setup & Mock endpoints**
-  - Create services in `backend/agents/candidate_profile/` and `backend/agents/interview_planner/`.
-  - Expose `/profile/generate` and `/planner/create` endpoints returning mock structures.
-- [ ] **Day 2: Profile Extraction LLM Prompt**
-  - Write a prompt to convert unformatted strings into JSON profile structures using LLM schemas.
+- [ ] **Day 1: Base Setup & Gateway Routing**
+  - Run the local database stack using `docker compose -f docker/docker-compose.yml up -d`.
+  - Build the FastAPI Gateway routing structures.
+  - Setup agent boilerplates in `backend/agents/candidate_profile/` and `backend/agents/interview_planner/`.
+- [ ] **Day 2: LangGraph State Machine & Schema**
+  - Define the `InterviewState` structure in `backend/orchestrator/state.py`.
+  - Compile the graph routing nodes using developers' mock endpoints.
+  - Implement the Profile extraction LLM prompt.
 - [ ] **Day 3: RAG Integration & Planning Prompt**
-  - Query the RAG Agent to pull evaluation rubrics.
+  - Query RAG to pull evaluation rubrics.
   - Implement the planner prompt to assemble the profile and rubrics into a detailed checklist.
-- [ ] **Day 4: Save & Verify**
-  - Save outputs into PostgreSQL and verify formatting with Sanjais' Conversational AI inputs.
+- [ ] **Day 4: Database Storage & Orchestration Loop**
+  - Connect WebSocket telemetry endpoints in the gateway.
+  - Test and verify the candidate converse-and-evaluate state loop end-to-end.

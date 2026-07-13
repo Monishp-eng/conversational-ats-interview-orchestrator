@@ -27,15 +27,15 @@ class SharedSettings(BaseSettings):
 
     # Remote Linux Model Serving Endpoints
     MODEL_SERVER_URL: str = Field(
-        default="http://localhost:11434",
+        default="http://10.11.58.35:11434",
         description="URL of remote Linux LLM server (e.g. Ollama/vLLM)"
     )
     WHISPER_SERVER_URL: str = Field(
-        default="http://localhost:9000",
+        default="http://10.11.58.35:9000",
         description="URL of remote Linux Whisper transcription server"
     )
     OCR_SERVER_URL: str = Field(
-        default="http://localhost:9001",
+        default="http://10.11.58.35:9001",
         description="URL of remote Linux Document parsing/OCR server"
     )
 

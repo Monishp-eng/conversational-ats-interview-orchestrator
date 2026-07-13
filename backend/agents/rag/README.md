@@ -1,5 +1,5 @@
 # 🔍 RAG Knowledge Agent
-**Developer:** Kiruthiga (Module 2/2)
+**Developer:** Kiruthiga
 
 ## 📋 Responsibilities
 You manage the vector knowledge base of the platform. All other agents rely on you to fetch grounded context:

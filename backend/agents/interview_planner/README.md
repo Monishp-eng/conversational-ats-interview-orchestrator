@@ -1,5 +1,5 @@
 # 📅 Interview Planning Agent
-**Developer:** Monish (Module 1/2)
+**Developer:** Monish P (Project Lead)
 
 ## 📋 Responsibilities
 Your module builds the interview agenda dynamically before the conversational stage begins. This ensures the interview targets the candidate's exact background and the job requirements:
@@ -42,7 +42,7 @@ Your module builds the interview agenda dynamically before the conversational st
 
 ---
 
-## 📅 Monish's Planning Implementation Checklist
+## 📅 Monish P's Planning Implementation Checklist
 
 - [ ] **Day 1: Setup & Mocking**
   - Create `main.py` in `backend/agents/interview_planner/`.

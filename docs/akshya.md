@@ -28,7 +28,7 @@ You are responsible for grading the candidate's answers to technical questions. 
   - Create a FastAPI service in `backend/agents/technical_evaluation/`.
   - Expose `/eval/technical` returning a mock scoring response.
   - SSH into the Linux GPU server and deploy the model stack: `docker compose -f docker/docker-compose-models.yml up -d`
-  - Download Llama 3 on the server: `docker exec -it remote-ollama ollama run llama3`
+  - Download Gemma 3 4B on the server: `docker exec -it remote-ollama ollama pull gemma3:4b`
 - [ ] **Day 2: LLM Evaluation Prompt**
   - Design a prompt instructing the remote model to evaluate candidate responses against provided rubrics.
   - Require the LLM to output details of its grading parameters (correctness, depth, reasoning) first, then determine the final score.

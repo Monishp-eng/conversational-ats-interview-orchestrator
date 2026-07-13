@@ -1,5 +1,5 @@
 # 👤 Candidate Profile Agent
-**Developer:** Kiruthiga (Module 1/2)
+**Developer:** Monish P (Project Lead)
 
 ## 📋 Responsibilities
 Your module converts the raw parsed text from the resume screening step into a standardized structured profile. This profile becomes the main memory and context provider for the interview session:
@@ -56,7 +56,7 @@ Your module converts the raw parsed text from the resume screening step into a s
 
 ---
 
-## 📅 Kiruthiga's Candidate Profile Implementation Checklist
+## 📅 Monish P's Candidate Profile Implementation Checklist
 
 - [ ] **Day 1: Setup & Mock Endpoint**
   - Create `main.py` in `backend/agents/candidate_profile/`.

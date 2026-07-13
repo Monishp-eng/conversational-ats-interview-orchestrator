@@ -38,16 +38,16 @@ This command automatically:
 
 ---
 
-## 📥 Downloading LLM & Embedding Models (Santhosh)
+## 📥 Downloading LLM & Embedding Models (Akshya)
 
 Once the container stack is running:
 
-### 1. Download the LLM (Llama 3)
+### 1. Download the LLM (Gemma 3 4B)
 Akshya must log into the running Ollama container and download the target LLM:
 ```bash
-docker exec -it remote-ollama ollama run llama3
+docker exec -it remote-ollama ollama pull gemma3:4b
 ```
-*(This downloads the 4.7 GB Llama 3 8B model to the server's persisted container storage).*
+*(This downloads the lightweight, high-performance Gemma 3 4B model to the server's persisted container storage).*
 
 ### 2. Verify Models are Running
 Akshya can verify all services are active by curling the endpoints from the Linux terminal:

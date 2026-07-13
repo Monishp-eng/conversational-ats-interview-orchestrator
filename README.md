@@ -51,8 +51,8 @@ An enterprise-grade, Conversational AI-first HR Recruitment and Interview Platfo
                                    Email Communication Agent (Ist)
 ```
 
-### 🧠 The LangGraph Orchestrator (Project Lead)
-No agent talks to another agent directly. Instead, they all communicate through the central Orchestrator State:
+### 🧠 The LangGraph Orchestrator (Monish P — Project Lead)
+No agent talks to another agent directly. Instead, they all communicate through the central Orchestrator State managed by the Project Lead:
 ```text
 Conversation Agent ──> Orchestrator ──> Technical Agent ──> Orchestrator ──> Conversation Agent
 ```
@@ -61,17 +61,18 @@ Conversation Agent ──> Orchestrator ──> Technical Agent ──> Orchestr
 
 ## 👥 Team Work Allocation
 
-The project is split among **7 developers** as follows:
+The project is split among **8 members** as follows:
 
-| Developer | Component | Folder | Key Responsibilities |
+| Member | Role / Component | Folder | Key Responsibilities |
 | :--- | :--- | :--- | :--- |
+| **Monish P** | **Project Lead & Chief AI Architect** | [`backend/gateway/`](./backend/gateway/) & [`backend/orchestrator/`](./backend/orchestrator/) & [`backend/agents/candidate_profile/`](./backend/agents/candidate_profile/) & [`backend/agents/interview_planner/`](./backend/agents/interview_planner/) | Gateway routing, LangGraph orchestrator state loop, candidate profile conversion, and dynamic interview planner. |
+| **Santhosh** | **Project Manager & QA Lead** | [`docs/santhosh.md`](./docs/santhosh.md) | Progress coordination, verifying developer task milestones, schema and API compliance audits. |
+| **Sanjai** | Conversational Core & Soft Skills | [`backend/agents/conversational_ai/`](./backend/agents/conversational_ai/) & [`backend/agents/communication_integrity/`](./backend/agents/communication_integrity/) | Voice conversation flow, Whisper STT client, ElevenLabs TTS, and fluency/grammar evaluation. |
 | **Sherwin** | Auth Agent | [`backend/agents/auth/`](./backend/agents/auth/) | Sign up, login, JWT token generation, PostgreSQL session tables |
-| **Sabarish** | Resume Screening | [`backend/agents/resume_screening/`](./backend/agents/resume_screening/) | PDF parsing, OCR, ATS Score, JD matching, threshold accept/reject |
-| **Kiruthiga** | Profile & RAG | [`backend/agents/candidate_profile/`](./backend/agents/candidate_profile/) & [`backend/agents/rag/`](./backend/agents/rag/) | JSON Profile generation, Milvus vector database, hybrid text search |
-| **Monish** | Planner & Conv Core | [`backend/agents/interview_planner/`](./backend/agents/interview_planner/) & [`backend/agents/conversational_ai/`](./backend/agents/conversational_ai/) | Dialogue flow logic, dynamic interview plans, Whisper transcription client, ElevenLabs synthesis |
-| **Akshya** | Tech Evaluation | [`backend/agents/technical_evaluation/`](./backend/agents/technical_evaluation/) | Transcript answers scoring against RAG rubric for correctness/depth |
+| **Sabarish** | **Resume Screening & PM Assistant** | [`backend/agents/resume_screening/`](./backend/agents/resume_screening/) & [`docs/sabarish.md`](./docs/sabarish.md) | PDF parsing, OCR, ATS scoring, and partnering with Santhosh to monitor task workflow and git progress. |
+| **Kiruthiga** | RAG Agent | [`backend/agents/rag/`](./backend/agents/rag/) | Milvus vector database, chunking loader, hybrid text search (BGE-M3) |
+| **Akshya** | Tech Evaluation & DevOps | [`backend/agents/technical_evaluation/`](./backend/agents/technical_evaluation/) & [`docs/model_setup_guide.md`](./docs/model_setup_guide.md) | Technical transcript answers scoring, deploying remote Linux model containers (Ollama/Gemma3, Whisper). |
 | **Shailaja** | Coding Assessment | [`backend/agents/coding_assessment/`](./backend/agents/coding_assessment/) | Coding challenges database, secure sandbox code runner, test cases checks |
-| **Ist** | soft skills, integrity & Report | [`backend/agents/communication_integrity/`](./backend/agents/communication_integrity/) & [`backend/agents/decision_reporting/`](./backend/agents/decision_reporting/) | Web telemetry (tab switch/copy-paste), fluency checks, final decision report synthesis, dashboard endpoints |
 
 ---
 
@@ -87,8 +88,8 @@ Each developer runs their code locally on their own workstation to avoid port an
 
 2. **Clone the repository**:
    ```bash
-   git clone https://github.com/monishpandian/ai-conversational-hr-interview-platform.git
-   cd ai-conversational-hr-interview-platform
+   git clone https://github.com/Monishp-eng/conversational-ats-interview-orchestrator.git
+   cd conversational-ats-interview-orchestrator
    ```
 
 3. **Configure Environment Variables**:
@@ -100,9 +101,9 @@ Each developer runs their code locally on their own workstation to avoid port an
    REDIS_URL=redis://localhost:6379/0
 
    # Remote Linux GPU Model Server (Common for all developers)
-   MODEL_SERVER_URL=http://<linux-gpu-server-ip>:11434
-   WHISPER_SERVER_URL=http://<linux-gpu-server-ip>:9000
-   OCR_SERVER_URL=http://<linux-gpu-server-ip>:9001
+   MODEL_SERVER_URL=http://10.11.58.35:11434
+   WHISPER_SERVER_URL=http://10.11.58.35:9000
+   OCR_SERVER_URL=http://10.11.58.35:9001
    ```
 
 4. **Spin up Local databases**:

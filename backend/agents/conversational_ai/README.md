@@ -1,5 +1,5 @@
 # 🎙️ Conversational Interview Agent
-**Developer:** Monish (Module 2/2 - The Heart of the Platform)
+**Developer:** Sanjai
 
 ## 📋 Responsibilities
 You are building the core candidate-facing module. It must feel like an interactive, natural, human-led HR technical interview:
@@ -36,7 +36,7 @@ You are building the core candidate-facing module. It must feel like an interact
 
 ---
 
-## 📅 Monish's Conversational AI Implementation Checklist
+## 📅 Sanjai's Conversational AI Implementation Checklist
 
 - [ ] **Day 1: Setup & Mocking**
   - Create `main.py` in `backend/agents/conversational_ai/`.

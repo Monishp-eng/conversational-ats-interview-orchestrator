@@ -1,5 +1,5 @@
 # 📊 Decision, Dashboard & Email Agent
-**Developer:** Ist (Module 2/2)
+**Developer:** Santhosh (Project Manager)
 
 ## 📋 Responsibilities
 You are responsible for generating the final candidate report card, rendering dashboard metrics, and sending out automated recruitment emails:
@@ -43,7 +43,7 @@ You are responsible for generating the final candidate report card, rendering da
 
 ---
 
-## 📅 Ist's Decision & Dashboard Implementation Checklist
+## 📅 Santhosh's Decision & Dashboard Implementation Checklist
 
 - [ ] **Day 1: Setup & Mocking**
   - Create `main.py` in `backend/agents/decision_reporting/`.

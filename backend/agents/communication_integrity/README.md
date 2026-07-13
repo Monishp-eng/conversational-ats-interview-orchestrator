@@ -1,5 +1,5 @@
 # 🛡️ Communication & Integrity Agent
-**Developer:** Ist (Module 1/2)
+**Developer:** Sanjai
 
 ## 📋 Responsibilities
 You are responsible for evaluating the candidate's professional soft-skills and detecting potential cheating:
@@ -63,7 +63,7 @@ You are responsible for evaluating the candidate's professional soft-skills and 
 
 ---
 
-## 📅 Ist's Communication & Integrity Implementation Checklist
+## 📅 Sanjai's Communication & Integrity Implementation Checklist
 
 - [ ] **Day 1: Setup & Mocking**
   - Create `main.py` in `backend/agents/communication_integrity/`.
