@@ -7,8 +7,11 @@ from sqlalchemy import create_engine, text
 # Add root folder to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from backend.shared.config import settings
+
 # DB URL for verification
-DB_URL = "postgresql://postgres:postgres@localhost:5433/hr_db"
+DB_URL = settings.DATABASE_URL
+
 
 async def run_simulation():
     print("=" * 60)
@@ -28,7 +31,7 @@ async def run_simulation():
             auth_response = await client.post(
                 "http://localhost:8010/api/v1/auth/signup",
                 json={
-                    "name": "Integration Test Candidate",
+                    "full_name": "Integration Test Candidate",
                     "email": "candidate@example.com",
                     "password": "securepassword123"
                 },
@@ -138,7 +141,7 @@ async def run_simulation():
         engine = create_engine(DB_URL)
         with engine.connect() as conn:
             # Check Candidate
-            c_res = conn.execute(text(f"SELECT name, email FROM candidates WHERE id = '{candidate_id}'")).fetchone()
+            c_res = conn.execute(text(f"SELECT full_name, email FROM candidates WHERE id = '{candidate_id}'")).fetchone()
             print(f"   • Database Row -> Candidate: {c_res[0] if c_res else 'Missing'} ({c_res[1] if c_res else 'Missing'})")
             
             # Check Profile
