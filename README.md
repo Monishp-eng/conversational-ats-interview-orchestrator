@@ -51,8 +51,8 @@ An enterprise-grade, Conversational AI-first HR Recruitment and Interview Platfo
                                     Email Notification Agent (Shaylaja)
 ```
 
-### 🧠 The LangGraph Orchestrator (Monish P — Project Lead)
-No agent talks to another agent directly. Instead, they all communicate through the central Orchestrator State managed by the Project Lead:
+### 🧠 The LangGraph Orchestrator (Siddharth)
+No agent talks to another agent directly. Instead, they all communicate through the central Orchestrator State developed by Siddharth (under the direction of Monish P):
 ```text
 Conversation Agent ──> Orchestrator ──> Technical Agent ──> Orchestrator ──> Conversation Agent
 ```
