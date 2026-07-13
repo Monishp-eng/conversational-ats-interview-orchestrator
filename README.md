@@ -22,33 +22,33 @@ An enterprise-grade, Conversational AI-first HR Recruitment and Interview Platfo
              │                                   │
       Resume Rejected                    Resume Accepted
              │                                   │
-             ▼                                   ▼
-      Email Communication               Candidate Profile Agent (Kiruthiga)
-                                                │
-                                                ▼
-                                     RAG Knowledge Agent (Kiruthiga)
-                                                │
-                                                ▼
-                                   Interview Planning Agent (Monish)
-                                                │
-                                                ▼
-                                 Conversational Interview Agent (Monish)
-                                                │
+              ▼                                   ▼
+       Email Communication (Shaylaja)     Candidate Profile Agent (Sivabalaji)
+                                                 │
+                                                 ▼
+                                      RAG Knowledge Agent (Kiruthiga)
+                                                 │
+                                                 ▼
+                                    Interview Planning Agent (Sivabalaji)
+                                                 │
+                                                 ▼
+                                  Conversational Interview Agent (Sanjai)
+                                                 │
               ┌───────────────┬────────────────┬────────────────┐
               ▼               ▼                ▼
        Technical        Communication      Integrity
        Evaluation         Evaluation       Monitoring
-         (Akshya)             (Ist)            (Ist)
+        (Akshya)           (Sanjai)         (Sanjai)
               └───────────────┴────────────────┴────────────────┘
                                                 │
                                                 ▼
-                                    Decision & Report Agent (Ist)
-                                                │
-                                                ▼
-                                     Recruiter Dashboard (Ist)
-                                                │
-                                                ▼
-                                   Email Communication Agent (Ist)
+                                    Decision & Report Agent (Santhosh)
+                                                 │
+                                                 ▼
+                                      Recruiter Dashboard (Santhosh)
+                                                 │
+                                                 ▼
+                                    Email Notification Agent (Shaylaja)
 ```
 
 ### 🧠 The LangGraph Orchestrator (Monish P — Project Lead)
