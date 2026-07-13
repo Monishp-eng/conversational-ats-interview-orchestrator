@@ -104,6 +104,7 @@ Each developer runs their code locally on their own workstation to avoid port an
    MODEL_SERVER_URL=http://10.11.58.35:11434
    WHISPER_SERVER_URL=http://10.11.58.35:9000
    OCR_SERVER_URL=http://10.11.58.35:9001
+   MILVUS_HOST=10.11.58.35
    ```
 
 4. **Spin up Local databases**:
