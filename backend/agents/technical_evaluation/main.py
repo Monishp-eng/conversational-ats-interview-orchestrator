@@ -126,3 +126,7 @@ def evaluate_technical_answer(request: TechnicalEvalRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Internal evaluation error: {str(e)}"
         )
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8070)
