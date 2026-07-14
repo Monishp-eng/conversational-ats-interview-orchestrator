@@ -73,11 +73,11 @@ async def run_simulation():
     # 2. Test Resume Screening Agent (Port 8015)
     # -------------------------------------------------------------
     print("\n[Step 2] Ingesting & Screening CV...")
-    # Create a mock PDF file bytes payload
-    mock_pdf_content = b"%PDF-1.4 Mock CV text content for parser"
+    # Create a mock text file bytes payload
+    mock_cv_content = b"Skills: Python, FastAPI, SQL, PostgreSQL, Docker, Git. Experience: 2 years Software Engineer building web microservices. Education: B.S. in Computer Science."
     try:
         async with httpx.AsyncClient() as client:
-            files = {"file": ("resume.pdf", mock_pdf_content, "application/pdf")}
+            files = {"file": ("resume.txt", mock_cv_content, "text/plain")}
             data = {"candidate_id": candidate_id}
             
             screen_response = await client.post(
