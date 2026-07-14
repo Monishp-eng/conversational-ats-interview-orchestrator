@@ -1,0 +1,6 @@
+@echo off
+REM Start script for RAG Knowledge Agent
+echo Activating virtual environment...
+call "%~dp0..\..\..\.venv\Scripts\activate.bat"
+echo Starting RAG Knowledge Agent FastAPI app on port 8040...
+uvicorn backend.agents.rag.main:app --host 127.0.0.1 --port 8040 --reload
