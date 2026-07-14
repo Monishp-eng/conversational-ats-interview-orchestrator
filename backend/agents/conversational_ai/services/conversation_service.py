@@ -75,7 +75,7 @@ async def transcribe_audio(audio: UploadFile) -> str:
             "Please set WHISPER_SERVER_URL to a real server endpoint to enable transcription."
         )
 
-    whisper_url = f"{whisper_url_raw.rstrip('/')}/transcribe"
+    whisper_url = f"{whisper_url_raw.rstrip('/')}/v1/audio/transcriptions"
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=10.0)) as client:
             files = {

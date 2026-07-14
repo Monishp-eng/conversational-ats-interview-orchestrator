@@ -10,17 +10,10 @@ services:
       - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
     restart: unless-stopped
 
   # 2. Whisper Speech-to-Text Server
-  # Exposes transcription API on port 9000 using faster-whisper on GPU
+  # Exposes transcription API on port 9000 using faster-whisper
   whisper:
     image: fedirz/faster-whisper-server:latest-cuda
     container_name: remote-whisper
@@ -29,13 +22,6 @@ services:
     environment:
       - ASR_MODEL=base
       - ASR_ENGINE=faster-whisper
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
     restart: unless-stopped
 
   # 3. Milvus Vector Database (Standalone)

@@ -1,5 +1,4 @@
 import logging
-
 import uvicorn
 from fastapi import FastAPI
 
@@ -22,4 +21,4 @@ async def health_check() -> dict:
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, log_level=settings.LOG_LEVEL.lower())
+    uvicorn.run("mattings.HOST, port=settings.PORT, log_level=settings.LOG_LEVEL.lower())
