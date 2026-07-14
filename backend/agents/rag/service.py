@@ -3,7 +3,7 @@ import uuid
 from typing import List, Dict, Any
 from backend.agents.rag.chunking import split_text
 from backend.agents.rag.embeddings import embed, embed_many
-from backend.agents.rag.milvus_client import load_collection
+from backend.agents.rag.milvus_client import load_collection, insert_with_partition, search_with_partition
 from backend.agents.rag.schemas import RAGRetrievalResult
 from backend.agents.rag.config import rag_settings
 
@@ -76,10 +76,9 @@ def ingest_document(title: str, content: str, category: str) -> Dict[str, Any]:
                 embeddings
             ]
             
-            logger.info(f"Uploading {chunks_count} chunks to Milvus collection...")
-            _milvus_collection.insert(entities)
-            _milvus_collection.flush()
-            logger.info("Upload to Milvus completed successfully.")
+            logger.info(f"Uploading {chunks_count} chunks to Milvus partition '{category}'...")
+            insert_with_partition(_milvus_collection, entities, category)
+            logger.info("Partition-aware upload to Milvus completed successfully.")
         except Exception as e:
             logger.error(f"Failed to insert into Milvus: {e}")
     else:
@@ -102,22 +101,15 @@ def retrieve_context(query: str, category: str, top_k: int = 3) -> List[RAGRetri
         
     if _milvus_online and _milvus_collection is not None:
         try:
-            logger.info(f"Performing similarity search for query: '{query}'")
+            logger.info(f"Performing partition-scoped similarity search for query: '{query}'")
             query_vector = embed(query)
             
-            search_params = {
-                "metric_type": "COSINE",
-                "params": {"ef": 64}
-            }
-            
-            # Search Milvus
-            results = _milvus_collection.search(
-                data=[query_vector],
-                anns_field="vector",
-                param=search_params,
-                limit=top_k,
-                expr=f"category == '{category}'" if category else None,
-                output_fields=["category", "text"]
+            # Partition-scoped search (only scans the target category partition)
+            results = search_with_partition(
+                collection=_milvus_collection,
+                query_vectors=[query_vector],
+                category=category,
+                top_k=top_k
             )
             
             retrieved_chunks = []
@@ -210,14 +202,13 @@ def hybrid_retrieve_context(
                 "params": {"ef": max(64, overfetch_k * 2)}
             }
 
-            # Step 1: Dense vector search from Milvus (over-fetch)
-            results = _milvus_collection.search(
-                data=[query_vector],
-                anns_field="vector",
-                param=search_params,
-                limit=overfetch_k,
-                expr=f"category == '{category}'" if category else None,
-                output_fields=["category", "text"]
+            # Step 1: Dense vector search from Milvus (over-fetch, partition-scoped)
+            results = search_with_partition(
+                collection=_milvus_collection,
+                query_vectors=[query_vector],
+                category=category,
+                top_k=overfetch_k,
+                search_params=search_params
             )
 
             # Extract candidate texts, metadata, and dense scores
