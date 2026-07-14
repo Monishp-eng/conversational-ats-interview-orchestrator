@@ -26,6 +26,9 @@ class PyMuPdfParser(BaseParser):
     def is_available(self) -> bool:
         return True
 
+    def supports(self, mime_type: str) -> bool:
+        return mime_type == "application/pdf"
+
     def parse(self, file_path: Path, mime_type: str) -> ParseResult:
         warnings = []
         pages = []

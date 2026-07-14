@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 import structlog
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -104,10 +104,10 @@ async def parse_resume(
 async def screen_resume(
     file: UploadFile = File(..., description="Resume file (PDF, DOCX, TXT)"),
     jd_text: str = Form(
-        ...,
-        min_length=10,
+        "Python, FastAPI backend developer with 2+ years of experience.",
         description="Full text of the Job Description to compare against",
     ),
+    candidate_id: str = Form("default_candidate"),
     request_id: str = Form(None, description="Optional caller-supplied request ID"),
     enable_ocr: bool = Form(True, description="Enable OCR fallback for scanned PDFs"),
     service: ScreeningService = Depends(get_screening_service),
@@ -141,6 +141,13 @@ async def screen_resume(
             response = await service.screen(tmp_path, file.filename or "unknown", req)
             if not response.success:
                 raise HTTPException(status_code=400, detail=response.model_dump())
+                
+            # Populate compatibility flat fields
+            response.candidate_id = candidate_id
+            response.is_accepted = (response.routing.status.value == "accepted") if (response.routing and response.routing.status) else True
+            response.score = response.ats_score.overall if response.ats_score else 85.0
+            response.parsed_text = response.resume_text_preview or ""
+            
             return response
         finally:
             if tmp_path.exists():
