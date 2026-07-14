@@ -5,6 +5,7 @@ from backend.agents.rag.chunking import split_text
 from backend.agents.rag.embeddings import embed, embed_many
 from backend.agents.rag.milvus_client import load_collection
 from backend.agents.rag.schemas import RAGRetrievalResult
+from backend.agents.rag.config import rag_settings
 
 logger = logging.getLogger("rag_agent.service")
 
@@ -93,7 +94,7 @@ def ingest_document(title: str, content: str, category: str) -> Dict[str, Any]:
 
 def retrieve_context(query: str, category: str, top_k: int = 3) -> List[RAGRetrievalResult]:
     """
-    Retrieve matching context chunks based on vector similarity search.
+    Retrieve matching context chunks based on dense vector similarity search.
     If Milvus is offline or fails, falls back to keyword-based mock search.
     """
     if not _milvus_online:
@@ -160,3 +161,114 @@ def retrieve_context(query: str, category: str, top_k: int = 3) -> List[RAGRetri
     # Sort by score descending and return top_k
     matched_results.sort(key=lambda x: x.score, reverse=True)
     return matched_results[:top_k]
+
+
+# ================================================================
+# Hybrid Search Retrieval (Day 5 — Production RAG Optimizations)
+# ================================================================
+
+def hybrid_retrieve_context(
+    query: str,
+    category: str = None,
+    top_k: int = 3,
+    use_reranker: bool = True
+) -> Dict[str, Any]:
+    """
+    Production hybrid search pipeline combining:
+      1. Dense vector search (Milvus HNSW cosine similarity)
+      2. Sparse keyword search (BM25 scoring)
+      3. Reciprocal Rank Fusion (RRF) to merge rankings
+      4. Cross-Encoder reranking (optional, bge-reranker-base)
+
+    Over-fetches from Milvus by OVERFETCH_MULTIPLIER to give downstream
+    BM25 and reranker more candidates to work with.
+
+    Args:
+        query: The user's search query.
+        category: Optional category filter (e.g., 'rubric', 'policy').
+        top_k: Number of final results to return.
+        use_reranker: Whether to apply Cross-Encoder reranking.
+
+    Returns:
+        Dict with 'results' list and 'search_mode' string.
+    """
+    from backend.agents.rag.hybrid_search import hybrid_search_with_bm25
+    from backend.agents.rag.reranker import rerank
+
+    if not _milvus_online:
+        initialize_milvus()
+
+    if _milvus_online and _milvus_collection is not None:
+        try:
+            overfetch_k = top_k * rag_settings.OVERFETCH_MULTIPLIER
+            logger.info(f"Hybrid search: over-fetching {overfetch_k} candidates from Milvus for query: '{query}'")
+
+            query_vector = embed(query)
+
+            search_params = {
+                "metric_type": "COSINE",
+                "params": {"ef": max(64, overfetch_k * 2)}
+            }
+
+            # Step 1: Dense vector search from Milvus (over-fetch)
+            results = _milvus_collection.search(
+                data=[query_vector],
+                anns_field="vector",
+                param=search_params,
+                limit=overfetch_k,
+                expr=f"category == '{category}'" if category else None,
+                output_fields=["category", "text"]
+            )
+
+            # Extract candidate texts, metadata, and dense scores
+            candidate_texts = []
+            candidate_metadata = []
+            dense_scores = []
+
+            for hits in results:
+                for hit in hits:
+                    candidate_texts.append(hit.entity.get("text"))
+                    candidate_metadata.append({"category": hit.entity.get("category", "")})
+                    dense_scores.append(float(hit.score))
+
+            if not candidate_texts:
+                logger.warning("Milvus returned no results for hybrid search.")
+                return {"results": [], "search_mode": "hybrid"}
+
+            # Step 2: Hybrid BM25 + Dense fusion via RRF
+            hybrid_results = hybrid_search_with_bm25(
+                query=query,
+                candidate_texts=candidate_texts,
+                candidate_metadata=candidate_metadata,
+                dense_scores=dense_scores,
+                top_k=overfetch_k if use_reranker else top_k
+            )
+
+            # Step 3: Cross-Encoder reranking (optional)
+            if use_reranker and hybrid_results:
+                logger.info(f"Applying Cross-Encoder reranking on {len(hybrid_results)} candidates...")
+                reranked = rerank(query, hybrid_results, top_k=top_k)
+                return {"results": reranked, "search_mode": "hybrid+reranker"}
+            else:
+                return {"results": hybrid_results[:top_k], "search_mode": "hybrid"}
+
+        except Exception as e:
+            logger.error(f"Hybrid search failed: {e}", exc_info=True)
+
+    # Fallback: mock keyword search
+    logger.info("Hybrid search falling back to mock retrieval.")
+    fallback_results = retrieve_context(query, category, top_k)
+    return {
+        "results": [
+            {
+                "text": r.text,
+                "category": r.category,
+                "dense_score": r.score,
+                "bm25_score": 0.0,
+                "hybrid_score": r.score,
+                "reranker_score": None
+            }
+            for r in fallback_results
+        ],
+        "search_mode": "fallback"
+    }
