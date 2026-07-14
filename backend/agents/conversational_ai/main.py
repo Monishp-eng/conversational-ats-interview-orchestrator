@@ -2,31 +2,27 @@ import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from pydantic import BaseModel
+import logging
+import uvicorn
+from fastapi import FastAPI
 
-app = FastAPI(title="Conversational Interview Agent")
+from backend.agents.conversational_ai.config import settings
+from backend.agents.conversational_ai.routes import router
 
-class ConversationResponse(BaseModel):
-    transcript: str
-    interviewer_reply: str
-    audio_url: str
+app = FastAPI(
+    title="Conversational Interview Agent",
+    version="0.1.0",
+    description="Audio-driven candidate-facing interview conversation service.",
+)
+app.include_router(router)
 
-@app.post("/api/v1/interview/converse", response_model=ConversationResponse)
-async def converse(
-    session_id: str = Form(...),
-    audio_file: UploadFile = File(...)
-):
-    """
-    Simulates speech-to-text transcription via Whisper and returns
-    interviewer reply text and audio generation URL.
-    """
-    return ConversationResponse(
-        transcript="I have experience building REST APIs with Python and FastAPI.",
-        interviewer_reply="That sounds great. Can you describe how dependency injection works in FastAPI?",
-        audio_url=f"/static/audio/{session_id}/turn_1.mp3"
-    )
+logging.basicConfig(level=getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO))
+
+
+@app.get("/", tags=["health"])
+async def health_check() -> dict:
+    return {"status": "ok", "service": "conversational_ai"}
+
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8060)
+    uvicorn.run("backend.agents.conversational_ai.main:app", host=settings.HOST, port=settings.PORT, log_level=settings.LOG_LEVEL.lower())

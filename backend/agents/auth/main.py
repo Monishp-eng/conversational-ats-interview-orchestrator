@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -164,10 +168,9 @@ async def test_token(token: str):
 
 if __name__ == "__main__":
     import uvicorn
-    from backend.shared.config import settings
 
     uvicorn.run(
         app,
         host="0.0.0.0",
-        port=settings.PORT,
+        port=8010,
     )
