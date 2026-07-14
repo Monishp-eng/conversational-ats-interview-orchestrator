@@ -13,7 +13,7 @@ class ConversationalAISettings(BaseSettings):
         extra="ignore",
     )
 
-    PORT: int = Field(default=8004, description="Local HTTP server port")
+    PORT: int = Field(default=8060, description="Local HTTP server port")
     HOST: str = Field(default="0.0.0.0", description="Local HTTP server host")
 
     DATABASE_URL: str = Field(
