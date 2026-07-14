@@ -1,0 +1,21 @@
+﻿version: '3.8'
+
+services:
+  resume-ingestion:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - RESUME_DEBUG=false
+      - RESUME_ENVIRONMENT=production
+      - RESUME_PARSER__DOCLING_ENABLED=true
+      - RESUME_OCR__ENABLED=true
+      - RESUME_OBSERVABILITY__LOG_JSON=true
+      - RESUME_OBSERVABILITY__PROMETHEUS_ENABLED=true
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

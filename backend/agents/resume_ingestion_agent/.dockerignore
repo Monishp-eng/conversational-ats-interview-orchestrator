@@ -1,0 +1,17 @@
+﻿__pycache__/
+*.py[cod]
+*.class
+.env
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+tests/
+logs/
+.coverage
+coverage.xml
+htmlcov/
+*.pdf
+*.docx
+*.txt
