@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+
 from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -12,8 +16,8 @@ from backend.shared.schemas.agent_schemas import (
     CandidateInfo,
 )
 
-from .security import hash_password, verify_password
-from .jwt_handler import (
+from backend.agents.auth.security import hash_password, verify_password
+from backend.agents.auth.jwt_handler import (
     create_access_token,
     create_refresh_token,
     verify_access_token,
@@ -252,5 +256,5 @@ if __name__ == "__main__":
     uvicorn.run(
         app,
         host="0.0.0.0",
-        port=settings.PORT,
+        port=8010,
     )
