@@ -153,9 +153,62 @@ async def run_simulation():
         return
 
     # -------------------------------------------------------------
-    # 5. Database State Audit (Verification via SQLAlchemy)
+    # 5. Test Conversational Dialogue Agent (Port 8060)
     # -------------------------------------------------------------
-    print("\n[Step 5] Auditing SQL Database State changes...")
+    print("\n[Step 5] Exchanging Dialogue Turn via Conversational AI...")
+    # Retrieve active session ID from database
+    sess_id = None
+    try:
+        engine = create_engine(DB_URL)
+        with engine.connect() as conn:
+            session_id_query = conn.execute(text(f"SELECT id FROM interview_sessions WHERE candidate_id = '{candidate_id}'")).fetchone()
+            if session_id_query:
+                sess_id = session_id_query[0]
+    except Exception as e:
+        print(f"   Database query for session failed: {e}")
+        return
+
+    if not sess_id:
+        print("   Failed to find active session ID in database.")
+        return
+
+    # Generate a valid WAV file with alternating PCM samples to pass the VAD energy check
+    import struct
+    pcm_samples = []
+    for _ in range(4000):
+        pcm_samples.extend([3000, -3000])
+    wave_data = struct.pack(f"<{len(pcm_samples)}h", *pcm_samples)
+    wav_header = b"RIFF\x24\x08\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x00\x08\x00\x00"
+    mock_wav_content = wav_header + wave_data
+
+    try:
+        async with httpx.AsyncClient() as client:
+            files = {"audio": ("candidate_answer.wav", mock_wav_content, "audio/wav")}
+            data = {"session_id": sess_id}
+            converse_resp = await client.post(
+                "http://localhost:8060/api/v1/interview/converse",
+                data=data,
+                files=files,
+                timeout=15.0
+            )
+            if converse_resp.status_code == 200:
+                conv_data = converse_resp.json()
+                print(f"   Dialogue Exchange Successful!")
+                print(f"   Candidate Transcript: {conv_data.get('candidate_transcript')}")
+                print(f"   Interviewer Reply: {conv_data.get('interviewer_reply_text')}")
+                print(f"   Audio URL: {conv_data.get('interviewer_reply_audio_url')}")
+                print(f"   Step Complete Signal: {conv_data.get('is_current_step_complete')}")
+            else:
+                print(f"   Dialogue Exchange Failed: {converse_resp.text}")
+                return
+    except Exception as e:
+        print(f"   Conversational Agent is offline (Start it on port 8060): {e}")
+        return
+
+    # -------------------------------------------------------------
+    # 6. Database State Audit (Verification via SQLAlchemy)
+    # -------------------------------------------------------------
+    print("\n[Step 6] Auditing SQL Database State changes...")
     try:
         engine = create_engine(DB_URL)
         with engine.connect() as conn:
@@ -168,17 +221,16 @@ async def run_simulation():
             print(f"   • Database Row -> Candidate Profile: {'Exists & JSON Stored' if p_res else 'Missing'}")
             
             # Check Plan
-            session_id_query = conn.execute(text(f"SELECT id FROM interview_sessions WHERE candidate_id = '{candidate_id}'")).fetchone()
-            if session_id_query:
-                sess_id = session_id_query[0]
-                plan_res = conn.execute(text(f"SELECT steps_order_json FROM interview_plans WHERE session_id = '{sess_id}'")).fetchone()
-                print(f"   • Database Row -> Interview Plan steps: {plan_res[0] if plan_res else 'Missing'}")
-            else:
-                print("   • Database Row -> Interview Session: Missing")
+            plan_res = conn.execute(text(f"SELECT steps_order_json, current_step_index FROM interview_plans WHERE session_id = '{sess_id}'")).fetchone()
+            print(f"   • Database Row -> Interview Plan steps: {plan_res[0] if plan_res else 'Missing'} (Current Step Index: {plan_res[1] if plan_res else 'Missing'})")
+            
+            # Check Messages
+            msg_count = conn.execute(text(f"SELECT COUNT(*) FROM messages WHERE session_id = '{sess_id}'")).scalar()
+            print(f"   • Database Row -> Conversation Message Count: {msg_count}")
                 
         print("\nINTEGRATION SIMULATION SUCCESSFUL! ALL DATA FLUIDLY INTERCONNECTED.")
     except Exception as e:
-        print(f"   Database audit query failed: {e}")
+        print(f"   Database connection or query failed: {e}")
 
 if __name__ == "__main__":
     asyncio.run(run_simulation())
