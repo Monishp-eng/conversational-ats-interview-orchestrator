@@ -23,6 +23,11 @@ class InterviewState(TypedDict):
     # Chat conversation history
     # List of turns: [{"sender": "candidate/interviewer", "text": "...", "timestamp": "..."}]
     chat_history: List[Dict[str, Any]]
+
+    # Current dialogue turn (set by /converse before resuming the graph,
+    # consumed by the converse node)
+    candidate_transcript: Optional[str]
+    interviewer_response: Optional[str]
     
     # Accumulated evaluation results from technical, coding, soft-skills
     evaluations: Dict[str, Any]

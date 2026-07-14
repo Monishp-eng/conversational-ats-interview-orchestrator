@@ -2,9 +2,9 @@ import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, Header, HTTPException, status
 from pydantic import BaseModel
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 
 from backend.orchestrator.graph import interview_graph
 
@@ -18,6 +18,7 @@ class StartInterviewResponse(BaseModel):
     session_id: str
     status: str
     steps: List[str]
+    current_step: Optional[str] = None
 
 class ConverseRequest(BaseModel):
     session_id: str
@@ -26,18 +27,29 @@ class ConverseRequest(BaseModel):
 
 class ConverseResponse(BaseModel):
     session_id: str
-    current_step: str
+    current_step: Optional[str]
     interviewer_response: str
     is_completed: bool
 
+
+def _session_config(session_id: str) -> dict:
+    """Each interview session is one LangGraph thread — the checkpointer
+    persists its state between /start and every /converse call."""
+    return {"configurable": {"thread_id": session_id}}
+
+
 @app.post("/api/v1/interview/start", response_model=StartInterviewResponse)
-async def start_interview(payload: StartInterviewRequest):
+async def start_interview(
+    payload: StartInterviewRequest,
+    x_candidate_id: str = Header(default=""),
+):
     """
-    Kicks off the interview pipeline: runs resume screening,
-    profile conversion, and interview planning stages.
+    Kicks off the interview pipeline: runs resume screening, profile
+    conversion, and interview planning, then PAUSES before the first
+    conversation turn (interrupt_before=["converse"]).
     """
     initial_state = {
-        "candidate_id": payload.candidate_id,
+        "candidate_id": payload.candidate_id or x_candidate_id,
         "session_id": payload.session_id,
         "resume_accepted": False,
         "raw_resume_text": None,
@@ -46,19 +58,27 @@ async def start_interview(payload: StartInterviewRequest):
         "current_step_index": 0,
         "current_step_name": None,
         "chat_history": [],
+        "candidate_transcript": None,
+        "interviewer_response": None,
         "evaluations": {},
         "final_report": None
     }
 
     try:
-        # Run graph execution synchronously up to the first conversation turn
-        # StateGraph compile supports async running
-        final_state = await interview_graph.ainvoke(initial_state)
-        
+        state = await interview_graph.ainvoke(initial_state, config=_session_config(payload.session_id))
+
+        if not state.get("resume_accepted"):
+            return StartInterviewResponse(
+                session_id=payload.session_id,
+                status="rejected_at_screening",
+                steps=[],
+            )
+
         return StartInterviewResponse(
             session_id=payload.session_id,
             status="planning_completed",
-            steps=final_state.get("interview_plan", [])
+            steps=state.get("interview_plan") or [],
+            current_step=state.get("current_step_name"),
         )
     except Exception as e:
         raise HTTPException(
@@ -66,46 +86,47 @@ async def start_interview(payload: StartInterviewRequest):
             detail=f"Failed to start interview graph: {str(e)}"
         )
 
+
 @app.post("/api/v1/interview/converse", response_model=ConverseResponse)
 async def converse(payload: ConverseRequest):
     """
-    Processes a candidate dialogue turn. Updates chat history,
-    triggers parallel evaluation agents, and checks if all plan steps are finished.
+    Processes ONE candidate dialogue turn:
+      1. loads the session's REAL persisted state from the checkpointer,
+      2. injects the candidate's transcript,
+      3. resumes the graph (converse -> evaluations -> next pause or decision).
     """
-    # 1. Fetch current session state from database or memory cache (e.g. Redis)
-    # For now, we simulate pulling the current state and updating the turn:
-    current_state = {
-        "candidate_id": payload.candidate_id,
-        "session_id": payload.session_id,
-        "resume_accepted": True,
-        "raw_resume_text": "Parsed CV text...",
-        "candidate_profile": {},
-        "interview_plan": ["Intro", "Technical Q&A", "Live Coding", "Behavioral", "Close"],
-        "current_step_index": 1,
-        "current_step_name": "Technical Q&A",
-        "chat_history": [{"sender": "candidate", "text": payload.transcript}],
-        "evaluations": {},
-        "final_report": None
-    }
+    config = _session_config(payload.session_id)
+
+    snapshot = await interview_graph.aget_state(config)
+    if snapshot is None or not snapshot.next:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No active interview found for this session_id (call /start first)"
+        )
 
     try:
-        # 2. Invoke the graph loop for evaluations and state increments
-        final_state = await interview_graph.ainvoke(current_state)
-        
-        plan = final_state.get("interview_plan", [])
-        idx = final_state.get("current_step_index", 0)
-        
+        # Inject this turn's transcript into the paused state, then resume
+        await interview_graph.aupdate_state(config, {"candidate_transcript": payload.transcript})
+        state = await interview_graph.ainvoke(None, config=config)
+
+        completed = state.get("final_report") is not None
         return ConverseResponse(
             session_id=payload.session_id,
-            current_step=final_state.get("current_step_name", "Technical Q&A"),
-            interviewer_response="Good answer. Let's move to the next question...",
-            is_completed=(idx >= len(plan) - 1)
+            current_step=state.get("current_step_name"),
+            interviewer_response=state.get("interviewer_response") or "",
+            is_completed=completed,
         )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Interview converse error: {str(e)}"
         )
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "service": "orchestrator"}
+
 
 if __name__ == "__main__":
     import uvicorn

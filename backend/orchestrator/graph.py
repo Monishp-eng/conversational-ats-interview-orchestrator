@@ -1,8 +1,25 @@
 from langgraph.graph import StateGraph, END
+from langgraph.checkpoint.memory import MemorySaver
 import httpx
+from tenacity import AsyncRetrying, stop_after_attempt, wait_exponential
 from typing import Dict, Any
 
 from backend.orchestrator.state import InterviewState
+
+
+async def post_with_retry(url: str, json_payload: dict | None = None, timeout: float = 30.0) -> httpx.Response:
+    """
+    Day 5 resilience: retries transient agent failures (3 attempts, exponential
+    backoff 1s/2s/4s) before giving up and letting the node's fallback kick in.
+    """
+    async for attempt in AsyncRetrying(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=1, max=4),
+        reraise=True,
+    ):
+        with attempt:
+            async with httpx.AsyncClient() as client:
+                return await client.post(url, json=json_payload, timeout=timeout)
 
 # Downstream agent endpoint URLs
 AGENTS = {
@@ -44,16 +61,16 @@ async def generate_profile_node(state: InterviewState) -> Dict[str, Any]:
     """
     print("[Orchestrator] Running Candidate Profile Node...")
     try:
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                f"{AGENTS['candidate_profile']}/api/v1/profile/generate",
-                json={
-                    "candidate_id": state["candidate_id"],
-                    "raw_resume_text": state["raw_resume_text"]
-                }
-            )
-            data = response.json()
-            return {"candidate_profile": data.get("profile")}
+        # Day 5: retried with exponential backoff (post_with_retry)
+        response = await post_with_retry(
+            f"{AGENTS['candidate_profile']}/api/v1/profile/generate",
+            json_payload={
+                "candidate_id": state["candidate_id"],
+                "raw_resume_text": state["raw_resume_text"]
+            }
+        )
+        data = response.json()
+        return {"candidate_profile": data.get("profile")}
     except Exception:
         return {
             "candidate_profile": {
@@ -69,21 +86,21 @@ async def create_plan_node(state: InterviewState) -> Dict[str, Any]:
     """
     print("[Orchestrator] Running Interview Planner Node...")
     try:
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                f"{AGENTS['interview_planner']}/api/v1/planner/create",
-                json={
-                    "candidate_id": state["candidate_id"],
-                    "job_description_id": "default-jd-1"
-                }
-            )
-            data = response.json()
-            steps = data.get("steps", [])
-            return {
-                "interview_plan": steps,
-                "current_step_index": 0,
-                "current_step_name": steps[0] if steps else None
+        # Day 5: retried with exponential backoff (post_with_retry)
+        response = await post_with_retry(
+            f"{AGENTS['interview_planner']}/api/v1/planner/create",
+            json_payload={
+                "candidate_id": state["candidate_id"],
+                "job_description_id": "default-jd-1"
             }
+        )
+        data = response.json()
+        steps = data.get("steps", [])
+        return {
+            "interview_plan": steps,
+            "current_step_index": 0,
+            "current_step_name": steps[0] if steps else None
+        }
     except Exception:
         fallback_steps = ["Intro", "Technical Q&A", "Live Coding", "Behavioral", "Close"]
         return {
@@ -94,12 +111,40 @@ async def create_plan_node(state: InterviewState) -> Dict[str, Any]:
 
 async def converse_node(state: InterviewState) -> Dict[str, Any]:
     """
-    Calls Sanjai's Conversational Interview Agent to conduct the turn.
+    Conducts ONE conversation turn.
+
+    The graph is compiled with interrupt_before=["converse"], so execution
+    PAUSES before this node until POST /api/v1/interview/converse injects
+    the candidate's transcript (via update_state) and resumes the graph.
+
+    NOTE: interviewer reply generation belongs to Sanjai's Conversational
+    Agent (his current endpoint ingests audio directly from the frontend).
+    How/whether the orchestrator fetches his reply text is an open interface
+    decision for the team — until then this node uses a scripted reply and
+    only advances the interview state.
     """
-    print(f"[Orchestrator] Running Conversation Node ({state['current_step_name']})...")
-    # Call Sanjai's Conversational agent to transcribe audio, fetch LLM response, and return TTS url.
-    # Returns chat_history updates
-    return {"chat_history": state["chat_history"]}
+    step_name = state["current_step_name"]
+    transcript = state.get("candidate_transcript") or ""
+    print(f"[Orchestrator] Running Conversation Node ({step_name})...")
+
+    interviewer_reply = f"[{step_name}] Thanks for that answer. Let's move on."
+
+    # Advance the plan: this turn completed the current step
+    plan = state.get("interview_plan") or []
+    next_index = state.get("current_step_index", 0) + 1
+    next_step = plan[next_index] if next_index < len(plan) else None
+
+    new_history = list(state.get("chat_history") or [])
+    new_history.append({"sender": "candidate", "text": transcript, "step": step_name})
+    new_history.append({"sender": "interviewer", "text": interviewer_reply, "step": step_name})
+
+    return {
+        "chat_history": new_history,
+        "interviewer_response": interviewer_reply,
+        "candidate_transcript": None,          # consumed
+        "current_step_index": next_index,
+        "current_step_name": next_step,
+    }
 
 async def evaluations_node(state: InterviewState) -> Dict[str, Any]:
     """
@@ -205,12 +250,14 @@ def route_after_screening(state: InterviewState):
 def route_interview_loop(state: InterviewState):
     """
     Loops conversation until all plan checklist steps are finished.
+    converse_node increments current_step_index each turn, so this
+    terminates once every step in the plan has been conducted.
     """
-    plan = state.get("interview_plan", [])
+    plan = state.get("interview_plan") or []
     current_idx = state.get("current_step_index", 0)
-    
-    if current_idx < len(plan) - 1:
-        # Move to next step and run conversation turn
+
+    if current_idx < len(plan):
+        # More steps remain: pause before the next conversation turn
         return "converse"
     return "decision"
 
@@ -256,5 +303,15 @@ workflow.add_conditional_edges(
 
 workflow.add_edge("decision", END)
 
-# Compile Graph
-interview_graph = workflow.compile()
+# Compile Graph:
+# - checkpointer persists state per session (thread_id = session_id) between
+#   /start and each /converse call, so the interview survives across requests
+# - interrupt_before=["converse"] pauses the graph each turn until the
+#   candidate's answer arrives
+# NOTE: MemorySaver is in-process only — swap for a Redis/Postgres checkpointer
+# before the multi-worker demo deployment.
+checkpointer = MemorySaver()
+interview_graph = workflow.compile(
+    checkpointer=checkpointer,
+    interrupt_before=["converse"]
+)
