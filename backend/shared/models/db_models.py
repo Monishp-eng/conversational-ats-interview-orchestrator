@@ -126,3 +126,18 @@ class TelemetryEvent(Base):
     # Relationships
     session = relationship("InterviewSession", back_populates="telemetry_events")
 
+
+class EmailLog(Base):
+    __tablename__ = 'email_logs'
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='SET NULL'), nullable=True)
+    recipient_email = Column(String(255), nullable=False)
+    subject = Column(String(255), nullable=False)
+    template_name = Column(String(100), nullable=False)
+    template_data = Column(JSON, nullable=True)
+    status = Column(String(50), default="pending") # "pending", "sent", "failed"
+    error_message = Column(Text, nullable=True)
+    sent_at = Column(DateTime(timezone=True), server_default=func.now())
+
+

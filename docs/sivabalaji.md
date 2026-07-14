@@ -19,7 +19,7 @@ You own the candidate profile extraction, dynamic agenda planning, and email not
 ## 🔌 API Endpoint Checklist
 * [x] `POST /api/v1/profile/generate` – Structure raw text into JSON.
 * [x] `POST /api/v1/planner/create` – Create customized interview plan.
-* [ ] `POST /api/v1/notify/email` – Send structured candidate or recruiter email.
+* [x] `POST /api/v1/notify/email` – Send structured candidate or recruiter email.
 
 ---
 
@@ -37,7 +37,7 @@ You own the candidate profile extraction, dynamic agenda planning, and email not
 - [x] **Day 4: Session Sync & Storage**
   - Link the generated checklist to the active SQL `interview_sessions` and `interview_plans` tables.
   - Verify data compatibility with Sabareesh (Resume) and Sanjai (Conversational core).
-- [ ] **Day 5: Email & Notifications Agent**
+- [x] **Day 5: Email & Notifications Agent**
   - Implement the `/api/v1/notify/email` endpoint in `backend/agents/notification/main.py` on port `8085`.
   - Design Jinja2 HTML templates for candidate invitations and recruiter scorecards, sending them via SMTP/Resend.
   - Configure SQLAlchemy connection pooling (pool_size=20, max_overflow=10) on database engines.
