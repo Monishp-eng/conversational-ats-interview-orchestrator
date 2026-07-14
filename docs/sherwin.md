@@ -9,17 +9,6 @@ You manage candidate registration, security, and session management. Your agent 
 4. **Candidate PostgreSQL Tables**: Manage relational fields representing candidate profiles in the database.
 
 ## 🛠️ Tech Stack
-# 🔐 Sherwin — Authentication & Session Agent
-
-## 📋 Responsibilities
-You manage candidate registration, security, and session management. Your agent guarantees that only authenticated candidates can access the interview flow.
-
-1. **User Sign Up & Login**: Handle user registration and secure login endpoints.
-2. **Password Cryptography**: Hash candidate passwords using `bcrypt` (never store raw passwords).
-3. **Session & JWT Control**: Issue access tokens (JWT) containing candidate info and validate incoming authorization headers.
-4. **Candidate PostgreSQL Tables**: Manage relational fields representing candidate profiles in the database.
-
-## 🛠️ Tech Stack
 * **Framework**: FastAPI (Python 3.11)
 * **Database**: PostgreSQL (referencing the candidates schema)
 * **Security**: `passlib[bcrypt]`, `python-jose` (or `PyJWT`)
