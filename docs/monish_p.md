@@ -17,15 +17,15 @@ You are the **Chief AI Architect & Project Lead**. You oversee the overall syste
 
 ## 📅 Your Weekly Milestones
 
-- [ ] **Day 1: Project Scaffolding & Local DB Setup**
+- [x] **Day 1: Project Scaffolding & Local DB Setup**
   - Verify and merge initial microservices scaffolding.
   - Review that the local database stack (Postgres/Redis) spins up cleanly via Docker.
-- [ ] **Day 2: Shared Schema Audits**
+- [x] **Day 2: Shared Schema Audits**
   - Validate database schemas and shared Pydantic model updates pushed by developers.
   - Help Siddharth verify the LangGraph state model mapping.
-- [ ] **Day 3: Model Connections & RAG Verification**
+- [x] **Day 3: Model Connections & RAG Verification**
   - Verify connection performance to Akshya's remote GPU server.
   - Assist Kiruthiga with seeding job description rubrics.
-- [ ] **Day 4: Integration Merges**
+- [x] **Day 4: Integration Merges**
   - Lead integration checks by connecting Auth, Resume, and Profile services.
   - Audit database state changes during simulated candidate login and resume uploads.

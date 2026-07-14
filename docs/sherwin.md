@@ -16,22 +16,22 @@ You manage candidate registration, security, and session management. Your agent 
 ---
 
 ## 🔌 API Endpoint Checklist
-* [ ] `POST /api/v1/auth/signup` – Register a new candidate
-* [ ] `POST /api/v1/auth/login` – Login and receive JWT access token
-* [ ] `GET /api/v1/auth/session` – Get active session state
+* [x] `POST /api/v1/auth/signup` – Register a new candidate
+* [x] `POST /api/v1/auth/login` – Login and receive JWT access token
+* [x] `GET /api/v1/auth/session` – Get active session state
 
 ---
 
 ## 📅 Your Weekly Milestones
 
-- [ ] **Day 1: Microservice Setup**
+- [x] **Day 1: Microservice Setup**
   - Create a FastAPI service in `backend/agents/auth/`.
   - Expose signup and login routers returning mock JSON.
-- [ ] **Day 2: Database Connection**
+- [x] **Day 2: Database Connection**
   - Import `get_db` and candidate schemas from `backend/shared/`.
   - Implement SQLAlchemy queries to insert new candidates and retrieve login credentials.
-- [ ] **Day 3: Hashing & JWT Implementation**
+- [x] **Day 3: Hashing & JWT Implementation**
   - Integrate password hashing verification.
   - Implement JWT token encoder/decoder utility.
-- [ ] **Day 4: Session Validation & Local Testing**
+- [x] **Day 4: Session Validation & Local Testing**
   - Test and verify security routes locally. Prevent unauthenticated access.
