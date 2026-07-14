@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,11 @@ from backend.shared.schemas.agent_schemas import (
 )
 
 from .security import hash_password, verify_password
-from .jwt_handler import create_access_token, verify_access_token
+from .jwt_handler import (
+    create_access_token,
+    create_refresh_token,
+    verify_access_token,
+)
 
 app = FastAPI(title="Authentication Agent")
 
@@ -67,6 +71,7 @@ async def signup(
     response_model=LoginResponse,
 )
 async def login(
+    response: Response,
     payload: LoginRequest,
     db: Session = Depends(get_db),
 ):
@@ -92,7 +97,7 @@ async def login(
             detail="Invalid email or password",
         )
 
-    token = create_access_token(
+    access_token = create_access_token(
         {
             "sub": candidate.id,
             "email": candidate.email,
@@ -100,8 +105,30 @@ async def login(
         }
     )
 
+    refresh_token = create_refresh_token(
+        {
+            "sub": candidate.id,
+        }
+    )
+
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
     return LoginResponse(
-        access_token=token,
+        access_token=access_token,
         token_type="bearer",
         candidate=CandidateInfo(
             id=candidate.id,
@@ -110,6 +137,62 @@ async def login(
         ),
     )
 
+
+@app.post("/api/v1/auth/refresh")
+async def refresh(
+    request: Request,
+    response: Response,
+):
+
+    refresh_token = request.cookies.get("refresh_token")
+
+    if refresh_token is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Refresh token missing",
+        )
+
+    payload = verify_access_token(refresh_token)
+
+    if payload is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid refresh token",
+        )
+
+    new_access_token = create_access_token(
+        {
+            "sub": payload["sub"],
+        }
+    )
+
+    new_refresh_token = create_refresh_token(
+        {
+            "sub": payload["sub"],
+        }
+    )
+
+    response.set_cookie(
+        key="access_token",
+        value=new_access_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
+    response.set_cookie(
+        key="refresh_token",
+        value=new_refresh_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
+    return {
+        "message": "Token refreshed successfully",
+    }
+
+    
 
 @app.get("/api/v1/auth/session")
 async def session(

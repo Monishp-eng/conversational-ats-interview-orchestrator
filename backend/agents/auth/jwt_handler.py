@@ -20,6 +20,20 @@ def create_access_token(data: dict):
     )
 
 
+def create_refresh_token(data: dict):
+    to_encode = data.copy()
+
+    expire = datetime.utcnow() + timedelta(days=1)
+
+    to_encode.update({"exp": expire})
+
+    return jwt.encode(
+        to_encode,
+        settings.JWT_SECRET,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+
 def verify_access_token(token: str):
     try:
         payload = jwt.decode(
