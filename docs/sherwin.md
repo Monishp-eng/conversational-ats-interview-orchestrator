@@ -33,5 +33,8 @@ You manage candidate registration, security, and session management. Your agent 
 - [ ] **Day 3: Hashing & JWT Implementation**
   - Integrate password hashing verification.
   - Implement JWT token encoder/decoder utility.
-- [ ] **Day 4: Session Validation & Local Testing**
+- [x] **Day 4: Session Validation & Local Testing**
   - Test and verify security routes locally. Prevent unauthenticated access.
+- [ ] **Day 5: Enterprise Security & Session Hardening**
+  - Store JWT access tokens in HTTP-Only, Secure, SameSite=Strict cookies instead of browser localStorage.
+  - Implement a Refresh Token rotation strategy (expiring every 24 hours) to prevent session hijacking.

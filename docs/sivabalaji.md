@@ -40,3 +40,5 @@ You own the candidate profile extraction, dynamic agenda planning, and email not
 - [ ] **Day 5: Email & Notifications Agent**
   - Implement the `/api/v1/notify/email` endpoint in `backend/agents/notification/main.py` on port `8085`.
   - Design Jinja2 HTML templates for candidate invitations and recruiter scorecards, sending them via SMTP/Resend.
+  - Configure SQLAlchemy connection pooling (pool_size=20, max_overflow=10) on database engines.
+  - Implement outbound email delivery tracking log tables (email_logs) in PostgreSQL.

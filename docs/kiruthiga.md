@@ -32,5 +32,8 @@ You manage the search engine. All other agents query you to get grounded context
 - [ ] **Day 3: Text Loader & Local Embeddings**
   - Implement parsing utilities to chunk coding challenges or JD expectations.
   - Load `all-MiniLM-L6-v2` locally to embed chunks and upload vectors.
-- [ ] **Day 4: Similarity Search Integration**
+- [x] **Day 4: Similarity Search Integration**
   - Implement similarity search endpoints and test retrieval scores.
+- [ ] **Day 5: Production RAG Optimizations**
+  - Integrate a Cross-Encoder model (like bge-reranker-base) to rerank Milvus retrieval context chunks.
+  - Enforce partition metadata filtering constraints on collections to speed up search.

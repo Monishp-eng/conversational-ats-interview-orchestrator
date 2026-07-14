@@ -35,3 +35,6 @@ You manage candidate proctoring logs and evaluate professional soft skills based
 - [x] **Day 4: Unit Testing & Verification**
   - Build `test_communication_integrity.py` to automate payload evaluations.
   - Verify that final score calculations are correctly logged in SQLAlchemy database layers.
+- [ ] **Day 5: Telemetry Throttling & Ingestion Security**
+  - Implement event throttling in the WebSocket telemetry receiver to ignore repeat signals within a 500ms window.
+  - Secure active connection endpoints using payload validations.

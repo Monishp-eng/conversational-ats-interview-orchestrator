@@ -36,3 +36,6 @@ You are responsible for grading the candidate's answers to technical questions. 
   - Integrate Pydantic models to parse and enforce JSON fields returned from the LLM.
 - [x] **Day 4: Batch testing**
   - Run tests with correct, partially correct, and incorrect mock transcript answers. Verify that scores are correctly calibrated.
+- [ ] **Day 5: Production Deployment & Concurrency Scaling**
+  - Scale Ollama thread settings (OLLAMA_NUM_PARALLEL=4) to support concurrent candidate requests.
+  - Implement a model warming script to preload Gemma 3 into GPU memory upon host reboot.

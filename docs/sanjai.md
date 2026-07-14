@@ -7,7 +7,6 @@ You are building the heart of the platform: the dialogue system that interacts w
 2. **Audio Transcription (Whisper client)**: Accept candidate audio streams and send them to the central Whisper service on the Linux host.
 3. **Adaptive Questioning**: Generate custom, adaptive follow-up questions. Modify difficulty based on candidate response history.
 4. **Voice Synthesis (TTS)**: Convert textual interviewer responses into high-quality speech audio (via ElevenLabs or local Linux TTS).
-5. **Soft Skills / Communication scoring**: Query the LLM to grade candidate grammar, fluency, vocabulary, and professional presentation.
 
 ## 🛠️ Tech Stack
 * **Framework**: FastAPI (Python 3.11)
@@ -34,8 +33,9 @@ You are building the heart of the platform: the dialogue system that interacts w
 - [ ] **Day 3: Conversational Prompt & Memory**
   - Fetch previous chat logs from PostgreSQL.
   - Design the interviewer persona LLM prompt (guidance, professional tone, difficulty control).
-- [ ] **Day 4: TTS & Soft Skills grader**
-  - Integrate ElevenLabs API.
-  - Implement a prompt to grade candidate verbal fluency and grammar score.
-- [ ] **Day 5: Integration with Graph**
-  - Test dialogue turns loop with Santhosh's Orchestrator gateway.
+- [ ] **Day 4: TTS & Audio Integration**
+  - Integrate ElevenLabs or a fallback TTS api to convert text to speech.
+  - Implement chunked audio streaming buffers instead of waiting to write full static MP3 files.
+- [ ] **Day 5: Production Audio & VAD**
+  - Integrate `webrtcvad` (Voice Activity Detection) in the audio ingestion pipeline to filter out silence and background noise before transcribing.
+  - Wrap transcription client requests with connection timeout handles.
