@@ -1,23 +1,25 @@
-# 👤 Sivabalaji — Profile & Planning Agent Developer
+# 👤 Sivabalaji — Profile, Planning & Email Agent Developer
 
 ## 📋 Responsibilities
-You own the candidate profile extraction and dynamic agenda planning microservices.
+You own the candidate profile extraction, dynamic agenda planning, and email notifications microservices.
 
-1. **Candidate Profile Agent**: Parse raw parsed CV text, query the remote LLM server to structure it into standard JSON profiles, and save them in PostgreSQL.
+1. **Candidate Profile Agent**: Parse raw parsed CV text, query the remote LLM to structure it into standard JSON profiles, and save them in PostgreSQL.
 2. **Interview Planner Agent**: Compile candidate profile details, retrieve relevant rubrics from Kiruthiga's RAG agent, and generate a customized step-by-step interview agenda checklist.
-3. **Database Integration**: Save candidate profiles and checklist agendas under active interview sessions in PostgreSQL.
+3. **Email & Notifications Agent**: Build transactional email senders (invitations, reminders) and recruiter HTML scorecards, executing them via background tasks.
+4. **Database Integration**: Save candidate profiles, checklist agendas, and email delivery telemetry in PostgreSQL.
 
 ## 🛠️ Tech Stack
 * **Framework**: FastAPI (Python 3.11)
 * **Model Server**: Connection to the remote Linux GPU server running `gemma3:4b`.
 * **Database**: PostgreSQL (SQLAlchemy)
-* **Ports**: Profile Agent runs on `8030`, Planner Agent runs on `8050`
+* **Ports**: Profile Agent runs on `8030`, Planner Agent runs on `8050`, Notification Agent runs on `8085`
 
 ---
 
 ## 🔌 API Endpoint Checklist
 * [x] `POST /api/v1/profile/generate` – Structure raw text into JSON.
 * [x] `POST /api/v1/planner/create` – Create customized interview plan.
+* [ ] `POST /api/v1/notify/email` – Send structured candidate or recruiter email.
 
 ---
 
@@ -35,3 +37,6 @@ You own the candidate profile extraction and dynamic agenda planning microservic
 - [x] **Day 4: Session Sync & Storage**
   - Link the generated checklist to the active SQL `interview_sessions` and `interview_plans` tables.
   - Verify data compatibility with Sabareesh (Resume) and Sanjai (Conversational core).
+- [ ] **Day 5: Email & Notifications Agent**
+  - Implement the `/api/v1/notify/email` endpoint in `backend/agents/notification/main.py` on port `8085`.
+  - Design Jinja2 HTML templates for candidate invitations and recruiter scorecards, sending them via SMTP/Resend.

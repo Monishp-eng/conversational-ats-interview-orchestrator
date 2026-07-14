@@ -1,33 +1,37 @@
-# ✉️ Shaylaja — Email & Notifications Agent
+# 🛡️ Shaylaja — Communication & Integrity Agent
 
 ## 📋 Responsibilities
-You own the outbound email communications layer of the platform. You ensure candidates receive session details and recruiters get detailed report cards in their inbox.
+You manage candidate proctoring logs and evaluate professional soft skills based on transcription patterns.
 
-1. **Candidate Lifecycle Emails**: Send automated transactional emails (e.g. thank you for applying, interview confirmation, session links) via SMTP or Resend API.
-2. **Recruiter Jinja2 Scorecards**: Render detailed HTML templates summarizing candidate scores (screening, tech, behavior) and send them to the recruiter's email.
-3. **Email Queue Caching**: Utilize background tasks to handle email deliveries asynchronously, preventing candidate timeouts.
+1. **Integrity Proctoring Agent**: Ingest browser activity signals (tab switches, window blurs) via REST and WebSocket connections, logging them in PostgreSQL.
+2. **Communication Evaluation Agent**: Query the remote LLM server to analyze candidate speaking fluency, professional tone, grammar, and vocabulary clarity.
+3. **Database Integration**: Save proctoring events and soft skills scores under active interview sessions in PostgreSQL.
 
 ## 🛠️ Tech Stack
 * **Framework**: FastAPI (Python 3.11)
-* **Libraries**: `Jinja2` (email templates), `emails` / `resend` (transactional APIs)
-* **Ports**: Notification Agent runs on `8085`
+* **Libraries**: `websockets` (Websocket connections proxy), `httpx` (sending prompts to Ollama)
+* **Ports**: Communication & Integrity Agent runs on `8075`
 
 ---
 
 ## 🔌 API Endpoint Checklist
-* [ ] `POST /api/v1/notify/email` – Send structured candidate or recruiter email.
+* [x] `POST /api/v1/integrity/telemetry` – Log proctoring events.
+* [x] `WS /api/v1/integrity/telemetry/ws/{session_id}` – Real-time browser telemetry.
+* [x] `POST /api/v1/eval/soft-skills` – Score speaking fluency and vocabulary.
 
 ---
 
 ## 📅 Your Weekly Milestones
 
-- [ ] **Day 1: Setup & Mock Alerts**
-  - Create a FastAPI service in `backend/agents/notification/`.
-  - Expose `/notify/email` returning a mock success payload.
-- [ ] **Day 2: Jinja2 Email Templating**
-  - Design HTML templates for candidate invitations and recruiter scorecards.
-  - Implement a basic SMTP connector (or Resend SDK integration).
-- [ ] **Day 3: Async Queueing**
-  - Implement background task mailing so email deliveries don't block API requests.
-- [ ] **Day 4: Integration with Decision Agent**
-  - Hook into Santhosh's Decision Agent (`http://localhost:8090`) to automate scorecard emailing upon candidate completion.
+- [x] **Day 1: Microservices Setup & Mocking**
+  - Create the FastAPI service structure in `backend/agents/communication_integrity/`.
+  - Expose `/api/v1/integrity/telemetry` returning mock success payloads.
+- [x] **Day 2: WebSocket Ingestion**
+  - Implement active WebSocket routing channels to stream events in real time.
+  - Store telemetry events in the PostgreSQL `telemetry_events` table.
+- [x] **Day 3: LLM Soft Skills Evaluator**
+  - Draft grading prompts instructing Gemma 3 how to score vocabulary and clarity.
+  - Incorporate a fallback parser evaluating transcript parameters locally if LLM is offline.
+- [x] **Day 4: Unit Testing & Verification**
+  - Build `test_communication_integrity.py` to automate payload evaluations.
+  - Verify that final score calculations are correctly logged in SQLAlchemy database layers.
