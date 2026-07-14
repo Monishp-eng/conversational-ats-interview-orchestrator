@@ -18,6 +18,7 @@ from resume_ingestion.services.model_client import ModelClient
 from resume_ingestion.parsers.orchestrator import ParserOrchestrator
 from resume_ingestion.extraction.profile_assembler import ProfileAssembler
 from resume_ingestion.normalization.canonicalizer import Canonicalizer
+from resume_ingestion.models.candidate_profile import DocumentMetadata
 
 logger = structlog.get_logger()
 
@@ -30,7 +31,7 @@ class ScreeningService:
         self.model_client = ModelClient(settings.model_server) if settings.llm.enabled else None
         self.canonicalizer = Canonicalizer(resources_dir)
         self.ats_service = ATSService(self.model_client, settings.ats, self.canonicalizer)
-        self.profile_assembler = ProfileAssembler(resources_dir)
+        self.profile_assembler = ProfileAssembler(settings, resources_dir)
 
     async def close(self) -> None:
         if self.model_client:
@@ -75,7 +76,14 @@ class ScreeningService:
 
             # Step 3: Structured Extraction
             logger.info("structured_extraction_started")
-            profile = self.profile_assembler.assemble(parse_result, file_path, file_hash, mime_type)
+            metadata = DocumentMetadata(
+                original_filename=filename,
+                mime_type=mime_type,
+                file_size_bytes=file_path.stat().st_size if file_path.exists() else 0,
+                file_hash=file_hash,
+                page_count=parse_result.page_count
+            )
+            profile = self.profile_assembler.assemble(parse_result, metadata)
 
             # Step 4: ATS Scoring
             logger.info("ats_scoring_initiated", jd_length=len(req.jd_text))
