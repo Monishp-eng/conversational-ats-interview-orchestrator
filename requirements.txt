@@ -32,3 +32,5 @@ sentence-transformers>=2.2.2
 
 # Conversational Voice & Whisper Speech-to-Text (Sanjai & Akshya)
 faster-whisper>=0.7.0
+email-validator>=2.0.0
+websockets>=11.0
