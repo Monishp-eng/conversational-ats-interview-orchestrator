@@ -1,5 +1,10 @@
 import sys
 import os
+import io
+import uuid
+
+# Force UTF-8 stdout encoding for Windows compatibility
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 import httpx
 import asyncio
 from sqlalchemy import create_engine, text
@@ -18,6 +23,7 @@ async def run_simulation():
     candidate_id = "f81d4fae-7dec-11d0-a765-00a0c91e6bf6"
     session_id = "a3c8e4d2-7b8c-4a3d-8e6f-9c0b2d4e6f8a"
     jwt_token = ""
+    unique_email = f"candidate_{uuid.uuid4().hex[:6]}@example.com"
     
     # -------------------------------------------------------------
     # 1. Test Auth Agent (Port 8010)
@@ -28,8 +34,8 @@ async def run_simulation():
             auth_response = await client.post(
                 "http://localhost:8010/api/v1/auth/signup",
                 json={
-                    "name": "Integration Test Candidate",
-                    "email": "candidate@example.com",
+                    "full_name": "Integration Test Candidate",
+                    "email": unique_email,
                     "password": "securepassword123"
                 },
                 timeout=5.0
@@ -138,7 +144,7 @@ async def run_simulation():
         engine = create_engine(DB_URL)
         with engine.connect() as conn:
             # Check Candidate
-            c_res = conn.execute(text(f"SELECT name, email FROM candidates WHERE id = '{candidate_id}'")).fetchone()
+            c_res = conn.execute(text(f"SELECT full_name, email FROM candidates WHERE id = '{candidate_id}'")).fetchone()
             print(f"   • Database Row -> Candidate: {c_res[0] if c_res else 'Missing'} ({c_res[1] if c_res else 'Missing'})")
             
             # Check Profile
