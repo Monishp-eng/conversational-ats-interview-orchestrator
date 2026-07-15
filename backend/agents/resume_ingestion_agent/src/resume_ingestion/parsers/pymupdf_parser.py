@@ -5,7 +5,7 @@ This is the primary parser in the pipeline.
 """
 from __future__ import annotations
 
-import fitz  # PyMuPDF
+import pymupdf
 import structlog
 from pathlib import Path
 from typing import Optional
@@ -35,7 +35,7 @@ class PyMuPdfParser(BaseParser):
         overall_text = []
         
         try:
-            doc = fitz.open(file_path)
+            doc = pymupdf.open(file_path)
             total_pages = len(doc)
             
             for page_num in range(total_pages):

@@ -7,6 +7,7 @@ class ParserSettings(BaseModel):
     pymupdf_enabled: bool = True
     min_text_confidence: float = 0.5
     min_text_length: int = 50
+    parser_order: list[str] = ["pymupdf", "docling", "ocr"]
 
 class OcrSettings(BaseModel):
     enabled: bool = True
@@ -15,18 +16,22 @@ class OcrSettings(BaseModel):
     tesseract_psm: int = 3
     min_text_threshold: int = 50
     images_dpi: int = 300
+    min_ocr_confidence: float = 0.6
 
 class UploadSettings(BaseModel):
     max_file_size_bytes: int = 10 * 1024 * 1024  # 10 MB
     allowed_mime_types: list[str] = [
         "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "text/plain",
+        "image/jpeg",
+        "image/png",
     ]
     duplicate_cache_size: int = 1000
+    max_page_count: int = 15
+    min_image_dimension: int = 300
+    max_image_dimension: int = 10000
 
 class LlmSettings(BaseModel):
-    enabled: bool = False
+    enabled: bool = True  # Always enabled for remote model server scoring
     provider: str = "openai"
     model: str = "gpt-4o-mini"
     api_key: str = ""
@@ -48,13 +53,39 @@ class ModelServerSettings(BaseModel):
 
 class ATSSettings(BaseModel):
     """ATS scoring and routing configuration."""
-    acceptance_threshold: float = 60.0
+    acceptance_threshold: float = 80.0
+    review_threshold: float = 65.0
+    reject_threshold: float = 60.0
     max_score: float = 100.0
     # Section weights for composite ATS score
     skills_weight: float = 0.40
     experience_weight: float = 0.30
     education_weight: float = 0.20
     other_weight: float = 0.10
+
+class QualityWeightsSettings(BaseModel):
+    formatting_consistency: float = 0.10
+    section_organization: float = 0.10
+    contact_info_completeness: float = 0.15
+    education_completeness: float = 0.15
+    experience_completeness: float = 0.20
+    skills_coverage: float = 0.15
+    project_quality: float = 0.05
+    achievement_visibility: float = 0.05
+    resume_structure: float = 0.03
+    overall_presentation: float = 0.02
+
+class GrammarWeightsSettings(BaseModel):
+    capitalization_weight: float = 0.25
+    punctuation_weight: float = 0.25
+    typos_weight: float = 0.25
+    sentence_consistency_weight: float = 0.25
+
+class ReadabilityWeightsSettings(BaseModel):
+    flesch_reading_ease_weight: float = 0.40
+    sentence_length_weight: float = 0.20
+    paragraph_structure_weight: float = 0.20
+    bullet_consistency_weight: float = 0.20
 
 class ObservabilitySettings(BaseModel):
     log_level: str = "INFO"
@@ -70,7 +101,7 @@ class Settings(BaseSettings):
     debug: bool = False
     environment: str = "production"
     host: str = "0.0.0.0"
-    port: int = 8015
+    port: int = 8000
 
     parser: ParserSettings = ParserSettings()
     ocr: OcrSettings = OcrSettings()
@@ -78,6 +109,9 @@ class Settings(BaseSettings):
     llm: LlmSettings = LlmSettings()
     model_server: ModelServerSettings = ModelServerSettings()
     ats: ATSSettings = ATSSettings()
+    quality_weights: QualityWeightsSettings = QualityWeightsSettings()
+    grammar_weights: GrammarWeightsSettings = GrammarWeightsSettings()
+    readability_weights: ReadabilityWeightsSettings = ReadabilityWeightsSettings()
     observability: ObservabilitySettings = ObservabilitySettings()
 
     model_config = SettingsConfigDict(

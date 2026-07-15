@@ -1,4 +1,4 @@
-﻿import time
+import time
 import structlog
 from pathlib import Path
 from typing import Optional
@@ -9,7 +9,7 @@ from resume_ingestion.models.responses import ParseResponse, ErrorResponse
 from resume_ingestion.models.candidate_profile import DocumentMetadata
 from resume_ingestion.models.quality_report import QualityReport
 
-from resume_ingestion.services.file_validator import FileValidator
+from resume_ingestion.services.file_validator import FileValidator, FileValidationError
 from resume_ingestion.parsers.orchestrator import ParserOrchestrator
 from resume_ingestion.extraction.profile_assembler import ProfileAssembler
 from resume_ingestion.normalization.canonicalizer import Canonicalizer
@@ -91,6 +91,14 @@ class IngestionService:
                 errors=parse_result.warnings
             )
             
+        except FileValidationError as e:
+            UPLOAD_COUNT.labels(status="error", mime_type="unknown").inc()
+            logger.warning("processing_validation_failed", file=filename, error=str(e))
+            return ErrorResponse(
+                success=False,
+                error=str(e),
+                request_id=req.request_id
+            )
         except Exception as e:
             UPLOAD_COUNT.labels(status="error", mime_type="unknown").inc()
             logger.exception("processing_failed", file=filename, error=str(e))

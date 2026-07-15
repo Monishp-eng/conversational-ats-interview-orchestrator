@@ -1,8 +1,10 @@
-﻿import structlog
+import structlog
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from prometheus_client import make_asgi_app
 
 from resume_ingestion.config.settings import get_settings
@@ -15,6 +17,7 @@ from resume_ingestion.services.ingestion_service import IngestionService
 from resume_ingestion.services.screening_service import ScreeningService
 
 _RESOURCES_DIR = Path(__file__).parent.parent.parent / "data"
+_FRONTEND_DIR = Path(__file__).parent.parent.parent / "Frontend"
 
 
 @asynccontextmanager
@@ -63,6 +66,15 @@ def create_app() -> FastAPI:
     app.state.settings = settings
     app.state.env = settings.environment
 
+    # CORS Middleware
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
     # Middleware
     app.middleware("http")(logging_middleware)
 
@@ -71,6 +83,10 @@ def create_app() -> FastAPI:
 
     # Routes
     app.include_router(router)
+
+    # Serve Frontend static files
+    if _FRONTEND_DIR.exists():
+        app.mount("/", StaticFiles(directory=str(_FRONTEND_DIR), html=True), name="frontend")
 
     # Prometheus metrics endpoint
     if settings.observability.prometheus_enabled:

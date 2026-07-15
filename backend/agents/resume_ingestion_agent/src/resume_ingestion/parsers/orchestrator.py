@@ -47,6 +47,8 @@ class ParserOrchestrator:
                 return self._parse_docx(file_path, warnings)
             elif mime_type == "text/plain":
                 return self.parsers["txt"].parse(file_path, mime_type)
+            elif mime_type in ["image/jpeg", "image/png"]:
+                return self._run_ocr_fallback(file_path, warnings)
             else:
                 warnings.append(f"Unsupported MIME type: {mime_type}")
                 return ParseResult(text="", parser_name="unknown", confidence=0.0, warnings=warnings)
@@ -56,25 +58,29 @@ class ParserOrchestrator:
             return ParseResult(text="", parser_name="error", confidence=0.0, warnings=warnings)
 
     def _parse_pdf(self, file_path: Path, warnings: list[str]) -> ParseResult:
+        for parser_name in self.settings.parser.parser_order:
+            if parser_name == "pymupdf":
+                if self.settings.parser.pymupdf_enabled and self.parsers["pymupdf"].is_available():
+                    logger.info("attempting_parse", parser="pymupdf", file=str(file_path))
+                    result = self.parsers["pymupdf"].parse(file_path, "application/pdf")
+                    if result.confidence >= self.settings.parser.min_text_confidence and not self.ocr_detector.needs_ocr(result):
+                        return result
+                    warnings.append("pymupdf confidence low or OCR required, falling back")
+            elif parser_name == "docling":
+                if self.settings.parser.docling_enabled and self.parsers["docling"].is_available():
+                    logger.info("attempting_parse", parser="docling", file=str(file_path))
+                    result = self.parsers["docling"].parse(file_path, "application/pdf")
+                    if result.confidence >= self.settings.parser.min_text_confidence:
+                        return result
+                    warnings.append("Docling confidence too low, falling back")
+            elif parser_name == "ocr":
+                ocr_result = self._run_ocr_fallback(file_path, warnings)
+                if ocr_result.text.strip():
+                    return ocr_result
+                warnings.append("OCR fallback failed or empty text")
         
-        # 1. Try PyMuPDF
-        if self.settings.parser.pymupdf_enabled and self.parsers["pymupdf"].is_available():
-            logger.info("attempting_parse", parser="pymupdf", file=str(file_path))
-            result = self.parsers["pymupdf"].parse(file_path, "application/pdf")
-            if result.confidence >= self.settings.parser.min_text_confidence and not self.ocr_detector.needs_ocr(result):
-                return result
-            warnings.append("pymupdf confidence low or OCR required, falling back to docling")
-
-        # 2. Try Docling
-        if self.settings.parser.docling_enabled and self.parsers["docling"].is_available():
-            logger.info("attempting_parse", parser="docling", file=str(file_path))
-            result = self.parsers["docling"].parse(file_path, "application/pdf")
-            if result.confidence >= self.settings.parser.min_text_confidence:
-                return result
-            warnings.append("Docling confidence too low, falling back")
-        
-        # 3. OCR Fallback
-        return self._run_ocr_fallback(file_path, warnings)
+        warnings.append("All parsers in fallback sequence failed")
+        return ParseResult(text="", parser_name="unknown", confidence=0.0, warnings=warnings)
 
     def _parse_docx(self, file_path: Path, warnings: list[str]) -> ParseResult:
         if self.parsers["docx"].is_available():

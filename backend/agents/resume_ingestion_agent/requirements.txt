@@ -18,3 +18,4 @@ pdf2image
 phonenumbers
 python-magic-bin
 email-validator
+protobuf<=3.20.3
