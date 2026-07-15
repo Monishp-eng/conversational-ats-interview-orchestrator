@@ -1133,6 +1133,91 @@
       }
     }
 
+    let telemetryWs = null;
+    let blurStart = null;
+    let visibilityStart = null;
+
+    function connectTelemetryWebSocket() {
+      const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const gatewayHost = GATEWAY.replace("http://", "").replace("https://", "");
+      const wsUrl = `${wsProtocol}//${gatewayHost}/api/v1/integrity/telemetry/ws/${state.sessionId}`;
+      
+      logToTerminal("INTEGRITY", `Opening telemetry socket connection: ${wsUrl}...`);
+      
+      try {
+        telemetryWs = new WebSocket(wsUrl);
+        
+        telemetryWs.onopen = () => {
+          logToTerminal("INTEGRITY", "Telemetry socket stream connected. Focus tracking active.", "success");
+          setupTelemetryListeners();
+        };
+        
+        telemetryWs.onmessage = (event) => {
+          const resp = JSON.parse(event.data);
+          if (resp.status === "logged") {
+            logToTerminal("INTEGRITY", `Violation registered! Total count: ${resp.violations_count}`, "error");
+          }
+        };
+        
+        telemetryWs.onclose = () => {
+          logToTerminal("INTEGRITY", "Telemetry socket stream disconnected.");
+        };
+      } catch (err) {
+        console.error("Telemetry socket error:", err);
+      }
+    }
+
+    function setupTelemetryListeners() {
+      // 1. Tab switches (Visibility change)
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          visibilityStart = Date.now();
+          sendTelemetryEvent("tab_switch", 0);
+          logToTerminal("INTEGRITY", "Tab switch detected! Event logged to database.", "warning");
+        } else if (visibilityStart) {
+          const dur = Math.round((Date.now() - visibilityStart) / 1000);
+          sendTelemetryEvent("tab_switch", dur);
+          visibilityStart = null;
+        }
+      });
+      
+      // 2. Focus Loss (Window Blur)
+      window.addEventListener("blur", () => {
+        blurStart = Date.now();
+        sendTelemetryEvent("blur", 0);
+        logToTerminal("INTEGRITY", "Window focus lost! Cheating warning triggered.", "warning");
+      });
+      
+      window.addEventListener("focus", () => {
+        if (blurStart) {
+          const dur = Math.round((Date.now() - blurStart) / 1000);
+          sendTelemetryEvent("blur", dur);
+          blurStart = null;
+        }
+      });
+      
+      // 3. Copy-Paste blocker
+      document.addEventListener("copy", () => {
+        sendTelemetryEvent("copy_paste", 0);
+        logToTerminal("INTEGRITY", "Copy action intercepted. Logged as violation.", "warning");
+      });
+      
+      document.addEventListener("paste", () => {
+        sendTelemetryEvent("copy_paste", 0);
+        logToTerminal("INTEGRITY", "Paste action intercepted. Logged as violation.", "warning");
+      });
+    }
+
+    function sendTelemetryEvent(eventType, durationSeconds) {
+      if (telemetryWs && telemetryWs.readyState === WebSocket.OPEN) {
+        telemetryWs.send(JSON.stringify({
+          event_type: eventType,
+          duration_seconds: durationSeconds,
+          timestamp: new Date().toISOString()
+        }));
+      }
+    }
+
     async function startWebcam() {
       try {
         logToTerminal("WEBCAM", "Requesting camera and microphone access...");
@@ -1319,6 +1404,7 @@
           
           // Connect webcam stream and audio waveform analyser
           startWebcam();
+          connectTelemetryWebSocket();
           
           // Speak initial greeting
           setTimeout(() => {
