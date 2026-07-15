@@ -117,6 +117,7 @@ class CreatePlanResponse(BaseModel):
     plan_id: str
     steps: List[str]
     current_step_index: int
+    session_id: str
 
 
 # ==========================================

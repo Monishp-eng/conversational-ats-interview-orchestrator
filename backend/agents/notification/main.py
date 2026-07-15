@@ -12,6 +12,7 @@ from email.mime.text import MIMEText
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
 from fastapi import FastAPI, Depends, HTTPException, status, BackgroundTasks
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -26,6 +27,14 @@ logging.basicConfig(
 logger = logging.getLogger("notification_agent")
 
 app = FastAPI(title="Email & Notifications Agent")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Setup Jinja2 Environment to load HTML templates
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "templates")

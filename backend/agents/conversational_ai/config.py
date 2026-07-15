@@ -8,7 +8,7 @@ class ConversationalAISettings(BaseSettings):
     """Local settings for the conversational interview agent."""
 
     model_config = SettingsConfigDict(
-        env_file=str(Path(__file__).resolve().parent / ".env"),
+        env_file=[".env", str(Path(__file__).resolve().parent / ".env")],
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -28,6 +28,10 @@ class ConversationalAISettings(BaseSettings):
     MODEL_SERVER_URL: str = Field(
         default="http://10.11.58.35:11434",
         description="Remote Linux LLM server URL",
+    )
+    MODEL_NAME: str = Field(
+        default="gemma3:4b",
+        description="Ollama model name",
     )
     WHISPER_SERVER_URL: str = Field(
         default="http://10.11.58.35:9000",

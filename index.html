@@ -1384,6 +1384,7 @@
         if (response.status === 200) {
           const data = await response.json();
           state.planSteps = data.steps;
+          state.sessionId = data.session_id;
           logToTerminal("PLANNER", `Dynamic Agenda steps compiled: ${state.planSteps.join(' -> ')}`, 'success');
           
           const stepsList = document.getElementById("agenda-steps-list");
