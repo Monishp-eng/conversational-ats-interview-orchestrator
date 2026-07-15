@@ -90,8 +90,8 @@ def send_email_background(log_id: str, recipient: str, subject: str, html_conten
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
     
-    # Initialize background DB session
-    bg_engine = create_engine(db_url)
+    # Initialize background DB session using unmasked settings.DATABASE_URL
+    bg_engine = create_engine(settings.DATABASE_URL)
     BgSession = sessionmaker(bind=bg_engine)
     session = BgSession()
     

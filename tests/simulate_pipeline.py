@@ -206,9 +206,64 @@ async def run_simulation():
         return
 
     # -------------------------------------------------------------
-    # 6. Database State Audit (Verification via SQLAlchemy)
+    # 6. Test Email & Notification Agent (Port 8085)
     # -------------------------------------------------------------
-    print("\n[Step 6] Auditing SQL Database State changes...")
+    print("\n[Step 6] Triggering Email Notifications via Resend/SMTP...")
+    try:
+        async with httpx.AsyncClient() as client:
+            # Send Candidate invitation
+            inv_data = {
+                "recipient_email": "candidate@example.com",
+                "subject": "Interview Invitation: FastAPI Developer",
+                "template_name": "candidate_invitation",
+                "template_data": {
+                    "candidate_name": "Integration Test Candidate",
+                    "role_name": "FastAPI Backend Developer",
+                    "interview_date": "2026-07-20",
+                    "interview_time": "10:00 AM",
+                    "start_url": f"http://localhost:8000/api/v1/interview/start?session_id={sess_id}"
+                },
+                "session_id": sess_id
+            }
+            inv_resp = await client.post("http://localhost:8085/api/v1/notify/email", json=inv_data, timeout=10.0)
+            if inv_resp.status_code == 200:
+                print("   Candidate invitation queued successfully!")
+            else:
+                print(f"   Failed to queue invitation: {inv_resp.text}")
+                
+            # Send Recruiter scorecard
+            score_data = {
+                "recipient_email": "recruiter@example.com",
+                "subject": "Candidate Scorecard - Integration Test Candidate",
+                "template_name": "recruiter_scorecard",
+                "template_data": {
+                    "candidate_name": "Integration Test Candidate",
+                    "role_name": "FastAPI Backend Developer",
+                    "overall_score": 85.0,
+                    "scores": {
+                        "resume_score": 80.0,
+                        "technical_score": 90.0,
+                        "communication_score": 85.0,
+                        "integrity_score": 95.0
+                    },
+                    "summary": "Strong candidate with good technical depth and communication skills.",
+                    "report_url": f"http://localhost:8000/reports/{sess_id}"
+                },
+                "session_id": sess_id
+            }
+            score_resp = await client.post("http://localhost:8085/api/v1/notify/email", json=score_data, timeout=10.0)
+            if score_resp.status_code == 200:
+                print("   Recruiter scorecard queued successfully!")
+            else:
+                print(f"   Failed to queue scorecard: {score_resp.text}")
+    except Exception as e:
+        print(f"   Notification Agent is offline (Start it on port 8085): {e}")
+        return
+
+    # -------------------------------------------------------------
+    # 7. Database State Audit (Verification via SQLAlchemy)
+    # -------------------------------------------------------------
+    print("\n[Step 7] Auditing SQL Database State changes...")
     try:
         engine = create_engine(DB_URL)
         with engine.connect() as conn:
@@ -227,6 +282,10 @@ async def run_simulation():
             # Check Messages
             msg_count = conn.execute(text(f"SELECT COUNT(*) FROM messages WHERE session_id = '{sess_id}'")).scalar()
             print(f"   • Database Row -> Conversation Message Count: {msg_count}")
+            
+            # Check Email Logs
+            email_count = conn.execute(text(f"SELECT COUNT(*) FROM email_logs WHERE session_id = '{sess_id}'")).scalar()
+            print(f"   • Database Row -> Outbound Email Logs Count: {email_count}")
                 
         print("\nINTEGRATION SIMULATION SUCCESSFUL! ALL DATA FLUIDLY INTERCONNECTED.")
     except Exception as e:
