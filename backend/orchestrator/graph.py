@@ -19,7 +19,9 @@ async def post_with_retry(url: str, json_payload: dict | None = None, timeout: f
     ):
         with attempt:
             async with httpx.AsyncClient() as client:
-                return await client.post(url, json=json_payload, timeout=timeout)
+                response = await client.post(url, json=json_payload, timeout=timeout)
+                response.raise_for_status()
+                return response
 
 # Downstream agent endpoint URLs
 AGENTS = {
