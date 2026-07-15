@@ -69,7 +69,7 @@ async def generate_profile(payload: GenerateProfileRequest, db: Session = Depend
             response = await client.post(
                 f"{settings.MODEL_SERVER_URL}/api/generate",
                 json={
-                    "model": "gemma3:4b",
+                    "model": settings.MODEL_NAME,
                     "prompt": prompt,
                     "stream": False,
                     "format": "json" # Enforce JSON output format

@@ -210,7 +210,7 @@ def evaluate_soft_skills(payload: SoftSkillsEvalRequest, db: Session = Depends(g
     
     ollama_api_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat"
     ollama_payload = {
-        "model": "gemma3:4b",
+        "model": settings.MODEL_NAME,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"Interview Transcript:\n{payload.transcript}"}

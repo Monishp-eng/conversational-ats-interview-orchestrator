@@ -171,7 +171,7 @@ Set "is_step_complete" to true if the candidate has sufficiently answered the cu
     ollama_messages.append({"role": "user", "content": transcript})
 
     ollama_payload = {
-        "model": "gemma3:4b",
+        "model": settings.MODEL_NAME,
         "messages": ollama_messages,
         "stream": False,
         "format": "json"

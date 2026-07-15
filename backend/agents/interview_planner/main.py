@@ -93,7 +93,7 @@ async def create_plan(payload: CreatePlanRequest, db: Session = Depends(get_db))
             response = await client.post(
                 f"{settings.MODEL_SERVER_URL}/api/generate",
                 json={
-                    "model": "gemma3:4b",
+                    "model": settings.MODEL_NAME,
                     "prompt": prompt,
                     "stream": False,
                     "format": "json"

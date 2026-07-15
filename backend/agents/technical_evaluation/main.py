@@ -65,7 +65,7 @@ def evaluate_technical_answer(request: TechnicalEvalRequest):
     )
 
     ollama_payload = {
-        "model": "gemma3:4b",
+        "model": settings.MODEL_NAME,
         "messages": [
           {"role": "system", "content": SYSTEM_PROMPT},
           {"role": "user", "content": user_content}
@@ -77,7 +77,7 @@ def evaluate_technical_answer(request: TechnicalEvalRequest):
     ollama_api_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat"
     
     try:
-        logger.info(f"Querying Ollama at {ollama_api_url} with model gemma3:4b")
+        logger.info(f"Querying Ollama at {ollama_api_url} with model {settings.MODEL_NAME}")
         response = requests.post(ollama_api_url, json=ollama_payload, timeout=5)
         response.raise_for_status()
         

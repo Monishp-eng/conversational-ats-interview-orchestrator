@@ -28,8 +28,12 @@ class SharedSettings(BaseSettings):
 
     # Remote Linux Model Serving Endpoints
     MODEL_SERVER_URL: str = Field(
-        default="http://10.11.58.35:11434",
+        default="http://localhost:11434",
         description="URL of remote Linux LLM server (e.g. Ollama/vLLM)"
+    )
+    MODEL_NAME: str = Field(
+        default="llama3.2:latest",
+        description="Name of the model to query in Ollama"
     )
     WHISPER_SERVER_URL: str = Field(
         default="http://10.11.58.35:9000",
