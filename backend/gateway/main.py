@@ -163,6 +163,24 @@ async def route_resume(request: Request, path: str):
     target_url = f"{SERVICES['resume']}/api/v1/resume/{path}"
     return await proxy_request(request, target_url, custom_headers)
 
+@app.api_route("/api/v1/profile/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
+async def route_profile(request: Request, path: str):
+    """
+    Routes candidate profile requests to Monish P's Candidate Profile Agent.
+    Requires JWT validation.
+    """
+    auth_header = request.headers.get("Authorization")
+    candidate = get_candidate_from_jwt(auth_header)
+
+    custom_headers = {
+        "X-Candidate-ID": candidate["id"],
+        "X-Candidate-Email": candidate["email"],
+        "X-Candidate-Name": candidate["name"]
+    }
+
+    target_url = f"{SERVICES['profile']}/api/v1/profile/{path}"
+    return await proxy_request(request, target_url, custom_headers)
+
 @app.get("/health")
 async def health():
     """
