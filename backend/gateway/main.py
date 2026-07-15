@@ -109,7 +109,7 @@ def get_candidate_from_jwt(auth_header: str) -> dict:
         return {
             "id": payload.get("sub"),
             "email": payload.get("email"),
-            "name": payload.get("name")
+            "name": payload.get("name") or "Candidate"
         }
     except jwt.PyJWTError as e:
         raise HTTPException(
