@@ -878,6 +878,12 @@
         
         if (response.status === 200) {
           const data = await response.json();
+          
+          if (action === 'signup') {
+            logToTerminal("AUTH", "Signup successful! Automatically logging in...", 'info');
+            return handleAuth('login');
+          }
+          
           state.jwt = data.access_token;
           state.candidateId = data.candidate_id || (data.candidate && data.candidate.id);
           state.email = email;
@@ -885,7 +891,7 @@
           // generate fresh session ID
           state.sessionId = crypto.randomUUID();
           
-          logToTerminal("AUTH", `${action.toUpperCase()} SUCCESS. Token received.`, 'success');
+          logToTerminal("AUTH", `LOGIN SUCCESS. JWT segment token received: ${state.jwt.substring(0, 15)}...`, 'success');
           
           // Update UI
           document.getElementById("auth-unauthenticated").style.display = "none";
@@ -901,7 +907,11 @@
           document.getElementById("step-roadmap-upload").className = "roadmap-item active";
         } else {
           const errText = await response.text();
-          logToTerminal("AUTH", `Auth failed (${response.status}): ${errText}`, 'error');
+          if (action === 'signup' && (response.status === 400 || errText.includes("already registered"))) {
+            logToTerminal("AUTH", "Email already registered. Attempting automatic login...", 'warning');
+            return handleAuth('login');
+          }
+          logToTerminal("AUTH", `${action.toUpperCase()} failed (${response.status}): ${errText}`, 'error');
         }
       } catch (err) {
         logToTerminal("AUTH", `Connection error: ${err.message}`, 'error');
