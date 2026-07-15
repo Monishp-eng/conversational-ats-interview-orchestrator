@@ -628,6 +628,26 @@
     .terminal-message {
       word-break: break-all;
     }
+
+    @keyframes pulse-glow {
+      0% { transform: scale(1); opacity: 0.3; box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.4); }
+      50% { transform: scale(1.08); opacity: 0.7; box-shadow: 0 0 25px 10px rgba(168, 85, 247, 0.2); }
+      100% { transform: scale(1); opacity: 0.3; box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.4); }
+    }
+
+    @keyframes spin-clockwise {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .ai-avatar-speaking {
+      animation: speaking-bounce 0.8s infinite alternate ease-in-out;
+    }
+    
+    @keyframes speaking-bounce {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-8px); }
+    }
   </style>
 </head>
 <body>
@@ -775,7 +795,7 @@
           </div>
         </div>
 
-        <div class="arena-container" id="arena-active" style="display: none;">
+        <div class="arena-container" id="arena-active" style="display: none; grid-template-columns: 240px 1fr 340px;">
           <!-- Agenda steps list -->
           <div class="agenda-panel">
             <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 16px; letter-spacing: 0.05em;">Interview Agenda</h4>
@@ -784,18 +804,60 @@
             </div>
           </div>
           
-          <!-- Chat Panel -->
+          <!-- Middle Panel (AI Video Panel + PIP Webcam) -->
+          <div style="display: flex; flex-direction: column; gap: 20px; position: relative;">
+            <!-- AI Video Frame -->
+            <div style="position: relative; height: 350px; background: #030712; border-radius: 12px; border: 1px solid var(--border-color); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+              
+              <!-- Live PIP webcam preview -->
+              <div style="position: absolute; top: 12px; right: 12px; width: 110px; height: 80px; border-radius: 8px; border: 2px solid var(--primary); overflow: hidden; background: #000; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 10;">
+                <video id="candidate-video-feed" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: cover;"></video>
+                <div style="position: absolute; bottom: 4px; left: 4px; background: rgba(239, 68, 68, 0.85); color: #fff; font-size: 8px; font-weight: 700; padding: 2px 4px; border-radius: 3px; display: flex; align-items: center; gap: 2px;">
+                  <span style="width: 4px; height: 4px; border-radius: 50%; background: #fff; animation: pulse 1s infinite;"></span>
+                  LIVE
+                </div>
+              </div>
+
+              <!-- AI Holographic Avatar animation -->
+              <div id="ai-avatar-circle" class="ai-avatar-speaking" style="width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative;">
+                <div class="avatar-ring" style="position: absolute; width: 100%; height: 100%; border: 3px solid var(--secondary); border-radius: 50%; animation: pulse-glow 2s infinite;"></div>
+                <div class="avatar-ring-outer" style="position: absolute; width: 125%; height: 125%; border: 1px dashed var(--primary); border-radius: 50%; animation: spin-clockwise 20s linear infinite;"></div>
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(168, 85, 247, 0.4); z-index: 2;">
+                  <span id="ai-status-label" style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #fff; letter-spacing: 0.05em;">AI</span>
+                </div>
+              </div>
+
+              <!-- Captions overlay -->
+              <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 16px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); text-align: center; z-index: 5;">
+                <p id="ai-captions-text" style="font-size: 14px; font-weight: 500; color: #fff; line-height: 1.4;">[System] Awaiting interface boot...</p>
+                <p id="speech-transcript-preview" style="font-size: 12px; color: var(--success); font-style: italic; margin-top: 4px; font-weight: 600;"></p>
+              </div>
+
+            </div>
+
+            <!-- Waveform Canvas + Voice Buttons -->
+            <div style="display: flex; gap: 16px; align-items: center; background: rgba(255, 255, 255, 0.01); border: 1px solid var(--border-color); padding: 12px; border-radius: 12px;">
+              <canvas id="audio-waveform-canvas" style="flex: 1; height: 40px; background: rgba(9, 13, 22, 0.5); border-radius: 6px;"></canvas>
+              
+              <button class="btn" id="btn-mic-toggle" onclick="toggleVoiceInput()" style="width: 40px; height: 40px; border-radius: 50%; padding: 0; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px;">
+                🎤
+              </button>
+            </div>
+          </div>
+          
+          <!-- Right Text Chat Panel (fallback) -->
           <div class="chat-panel">
-            <div class="chat-messages" id="chat-messages-container">
+            <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 16px; letter-spacing: 0.05em;">Dialogue Log</h4>
+            <div class="chat-messages" id="chat-messages-container" style="max-height: 330px;">
               <div class="chat-bubble interviewer">
                 Hello! Welcome to your conversational interview. We will walk through the steps on your agenda. Please tell me about your background.
                 <div class="chat-bubble-meta">Interviewer • Turn 0</div>
               </div>
             </div>
             
-            <div class="chat-input-area">
+            <div class="chat-input-area" style="padding-top: 12px;">
               <input type="text" id="chat-input-field" placeholder="Type your answer here..." onkeydown="handleChatKeydown(event)">
-              <button class="btn" onclick="sendChatTurn()" id="btn-send-chat">Send Answer</button>
+              <button class="btn" onclick="sendChatTurn()" id="btn-send-chat" style="padding: 10px 16px;">Send</button>
             </div>
           </div>
         </div>
@@ -1028,6 +1090,194 @@
       }
     }
 
+    let localStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let recognition = null;
+    let isRecording = false;
+
+    // Web Speech API Synthesis (Interviewer voice)
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        
+        // Try to pick a natural English voice
+        const englishVoice = voices.find(v => v.lang.includes('en') && (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('natural')));
+        if (englishVoice) {
+          utterance.voice = englishVoice;
+        }
+        
+        const avatar = document.getElementById("ai-avatar-circle");
+        const statusLabel = document.getElementById("ai-status-label");
+        const captionsText = document.getElementById("ai-captions-text");
+        
+        avatar.className = "ai-avatar-circle ai-avatar-speaking";
+        statusLabel.innerText = "Speaking";
+        captionsText.innerText = text;
+        
+        utterance.onend = () => {
+          avatar.className = "ai-avatar-circle";
+          statusLabel.innerText = "Listening";
+          
+          if (isRecording) {
+            startRecognition();
+          }
+        };
+        
+        window.speechSynthesis.speak(utterance);
+      } else {
+        document.getElementById("ai-captions-text").innerText = text;
+      }
+    }
+
+    async function startWebcam() {
+      try {
+        logToTerminal("WEBCAM", "Requesting camera and microphone access...");
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        
+        const videoElem = document.getElementById("candidate-video-feed");
+        videoElem.srcObject = localStream;
+        
+        setupAudioVisualizer(localStream);
+        setupSpeechRecognition();
+        
+        logToTerminal("WEBCAM", "Webcam and microphone stream active.", "success");
+      } catch (err) {
+        logToTerminal("WEBCAM", `Media access failed: ${err.message}`, "error");
+      }
+    }
+
+    function setupAudioVisualizer(stream) {
+      const canvas = document.getElementById("audio-waveform-canvas");
+      const ctx = canvas.getContext("2d");
+      
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        source.connect(analyser);
+      } catch (err) {
+        console.error("Audio Context initialization failed:", err);
+        return;
+      }
+      
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      
+      function draw() {
+        requestAnimationFrame(draw);
+        if (!analyser) return;
+        analyser.getByteFrequencyData(dataArray);
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "rgba(9, 13, 22, 0.4)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        const barWidth = (canvas.width / bufferLength) * 1.5;
+        let barHeight;
+        let x = 0;
+        
+        for (let i = 0; i < bufferLength; i++) {
+          barHeight = dataArray[i] / 2.0;
+          
+          const grad = ctx.createLinearGradient(0, canvas.height, 0, 0);
+          grad.addColorStop(0, '#6366f1');
+          grad.addColorStop(1, '#a855f7');
+          
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+          x += barWidth + 3;
+        }
+      }
+      draw();
+    }
+
+    function setupSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        logToTerminal("SPEECH", "Speech-to-Text API is not supported in this browser. Fall back to text input.");
+        return;
+      }
+      
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      
+      recognition.onstart = () => {
+        document.getElementById("ai-status-label").innerText = "Listening";
+        document.getElementById("btn-mic-toggle").style.background = "rgba(16, 185, 129, 0.2)";
+        document.getElementById("btn-mic-toggle").style.borderColor = "var(--success)";
+        document.getElementById("btn-mic-toggle").style.color = "var(--success)";
+      };
+      
+      recognition.onresult = (event) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+        
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        
+        document.getElementById("speech-transcript-preview").innerText = `Hearing: ${finalTranscript || interimTranscript}`;
+        
+        if (finalTranscript) {
+          document.getElementById("chat-input-field").value = finalTranscript;
+          sendChatTurn();
+        }
+      };
+      
+      recognition.onend = () => {
+        document.getElementById("btn-mic-toggle").style.background = "rgba(239, 68, 68, 0.15)";
+        document.getElementById("btn-mic-toggle").style.borderColor = "rgba(239, 68, 68, 0.3)";
+        document.getElementById("btn-mic-toggle").style.color = "var(--danger)";
+        document.getElementById("speech-transcript-preview").innerText = "";
+        
+        if (isRecording) {
+          setTimeout(startRecognition, 800);
+        }
+      };
+      
+      recognition.onerror = (e) => {
+        console.error("Speech Recognition Error:", e);
+      };
+    }
+
+    function startRecognition() {
+      if (recognition && isRecording) {
+        try {
+          recognition.start();
+        } catch (e) {}
+      }
+    }
+
+    function toggleVoiceInput() {
+      if (!recognition) {
+        logToTerminal("SPEECH", "Speech API not available.", "error");
+        return;
+      }
+      
+      isRecording = !isRecording;
+      
+      if (isRecording) {
+        logToTerminal("SPEECH", "Voice stream open. Speak your answers aloud.", "info");
+        startRecognition();
+      } else {
+        logToTerminal("SPEECH", "Voice stream closed.", "info");
+        try {
+          recognition.stop();
+        } catch (e) {}
+      }
+    }
+
     async function startInterviewWorkflow() {
       logToTerminal("PLANNER", "Assembling dynamic interview planner agenda steps...");
       document.getElementById("step-roadmap-planner").className = "roadmap-item completed";
@@ -1051,7 +1301,6 @@
           state.planSteps = data.steps;
           logToTerminal("PLANNER", `Dynamic Agenda steps compiled: ${state.planSteps.join(' -> ')}`, 'success');
           
-          // Populate Agenda panel
           const stepsList = document.getElementById("agenda-steps-list");
           stepsList.innerHTML = "";
           state.planSteps.forEach((step, idx) => {
@@ -1065,11 +1314,17 @@
             stepsList.appendChild(item);
           });
           
-          // open Chat arena
           document.getElementById("arena-inactive").style.display = "none";
           document.getElementById("arena-active").style.display = "grid";
           
-          // Register interview session on Gateway / Orchestrator /start
+          // Connect webcam stream and audio waveform analyser
+          startWebcam();
+          
+          // Speak initial greeting
+          setTimeout(() => {
+            speakText("Hello! Welcome to your conversational interview. We will walk through the steps on your agenda. Please tell me about your background.");
+          }, 1500);
+
           try {
             logToTerminal("ORCHESTRATOR", "Initializing LangGraph coordinator state machine (/start)...");
             const startResp = await fetch(`${GATEWAY}/api/v1/interview/start`, {
@@ -1104,13 +1359,10 @@
       input.value = "";
       state.turn += 1;
       
-      // Append candidate bubble
       appendChatBubble("candidate", textVal, `Candidate • Turn ${state.turn}`);
-      
       logToTerminal("CONVERSE", `Candidate answered turn ${state.turn}. Forwarding to dialogue engine...`);
       
       try {
-        // Send to Conversational AI Agent (behind reverse-proxy)
         const response = await fetch(`${GATEWAY}/api/v1/interview/converse`, {
           method: "POST",
           headers: {
@@ -1127,17 +1379,16 @@
         if (response.status === 200) {
           const data = await response.json();
           
-          // Append interviewer bubble
           appendChatBubble("interviewer", data.interviewer_response, `Interviewer • Turn ${state.turn}`);
           logToTerminal("CONVERSE", `Interviewer replied: "${data.interviewer_response}"`, 'success');
           
-          // Check agenda step advancement
+          // Synthesize AI speaker voice
+          speakText(data.interviewer_response);
+
           const currentStepText = data.current_step;
           if (currentStepText) {
-            // Find active index
             const stepIdx = state.planSteps.findIndex(s => s.toLowerCase().includes(currentStepText.toLowerCase()) || currentStepText.toLowerCase().includes(s.toLowerCase()));
             if (stepIdx !== -1 && stepIdx !== state.currentStepIdx) {
-              // mark previous as completed
               document.getElementById(`agenda-step-${state.currentStepIdx}`).className = "agenda-item completed";
               state.currentStepIdx = stepIdx;
               document.getElementById(`agenda-step-${stepIdx}`).className = "agenda-item active";
@@ -1156,12 +1407,12 @@
       } catch (err) {
         logToTerminal("CONVERSE", `Dialogue exchange error: ${err.message}`, 'error');
         
-        // Fallback simulated reply
         setTimeout(() => {
           const fallbackReply = "That's a very clear description. Let's move on to the next topic.";
           appendChatBubble("interviewer", fallbackReply, `Interviewer • Turn ${state.turn} (Mock)`);
           
-          // Advance index
+          speakText(fallbackReply);
+
           if (state.currentStepIdx < state.planSteps.length - 1) {
             document.getElementById(`agenda-step-${state.currentStepIdx}`).className = "agenda-item completed";
             state.currentStepIdx += 1;
