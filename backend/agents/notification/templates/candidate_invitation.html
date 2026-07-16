@@ -3,65 +3,141 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Interview Invitation</title>
+  <title>Congratulations! Interview Invitation - {{ company_name | default('Antigravity') }}</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #0f172a; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; padding: 40px 20px;">
+<body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #334155;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; padding: 40px 15px;">
     <tr>
       <td align="center">
-        <!-- Main Card Container -->
-        <table width="600" border="0" cellspacing="0" cellpadding="0" style="background: #1e293b; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.05);">
+        <!-- Mail Container -->
+        <table width="600" border="0" cellspacing="0" cellpadding="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 16px -6px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; text-align: left;">
           
-          <!-- Top Gradient Header -->
+          <!-- Header Branding -->
           <tr>
-            <td style="background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); padding: 40px; text-align: center;">
-              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 800; letter-spacing: -0.025em;">AI Interview Invitation</h1>
-              <p style="margin: 8px 0 0 0; color: #e0e7ff; font-size: 16px; font-weight: 500;">Your next career step awaits</p>
+            <td style="background-color: #0f172a; padding: 32px 40px; border-bottom: 3px solid #10b981;">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td>
+                    <h2 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">
+                      {{ company_name | default('Antigravity') }} <span style="color: #10b981; font-weight: 400;">| Careers</span>
+                    </h2>
+                  </td>
+                  <td align="right">
+                    <span style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;">Shortlisted</span>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
-          <!-- Main Content Body -->
+          <!-- Body -->
           <tr>
-            <td style="padding: 40px; color: #cbd5e1; line-height: 1.6;">
-              <p style="margin-top: 0; font-size: 18px; font-weight: 600; color: #ffffff;">Hello {{ candidate_name }},</p>
-              
-              <p style="font-size: 16px; color: #94a3b8;">
-                Congratulations! Your application for the <strong style="color: #6366f1;">{{ position }}</strong> role at <strong>{{ company_name }}</strong> has successfully passed the initial resume screening stage.
+            <td style="padding: 40px 40px 32px 40px; color: #475569; font-size: 15px; line-height: 1.7;">
+              <p style="margin-top: 0; margin-bottom: 20px; font-size: 18px; font-weight: 700; color: #0f172a;">
+                Congratulations, {{ candidate_name | default('Candidate') }}! 🎉
               </p>
-              
-              <p style="font-size: 16px; color: #94a3b8;">
-                We would love to invite you to complete a conversational, AI-driven technical and behavioral interview on our platform. The session is fully interactive and will evaluate key competencies related to your profile.
+              <p style="margin-top: 0; margin-bottom: 20px;">
+                We are thrilled to inform you that you have been shortlisted for the <strong>{{ role_name | default(job_title | default('Software Engineer')) }}</strong> role at <strong>{{ company_name | default('Antigravity') }}</strong>. Our team was highly impressed by your experience and background.
               </p>
-              
-              <!-- Call to Action Box -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 32px 0; background: rgba(99, 102, 241, 0.05); border-radius: 12px; border: 1px dashed rgba(99, 102, 241, 0.2); padding: 24px; text-align: center;">
+              <p style="margin-top: 0; margin-bottom: 24px;">
+                We would love to invite you to the next stage of our selection process: a voice-to-voice virtual technical interview. Here are your personalized interview details:
+              </p>
+
+              <!-- Interview Details Card -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 28px;">
                 <tr>
-                  <td>
-                    <p style="margin: 0 0 16px 0; font-size: 14px; color: #94a3b8; font-weight: 500;">Click below to launch your conversational interview session:</p>
-                    <a href="{{ interview_link }}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; font-size: 16px; font-weight: 600; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4), 0 2px 4px -1px rgba(99, 102, 241, 0.2); transition: all 0.2s;">
-                      Start AI Interview
-                    </a>
+                  <td style="padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;">
+                    <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 2px;">Position</span>
+                    <strong style="font-size: 15px; color: #0f172a;">{{ role_name | default(job_title | default('Software Engineer')) }}</strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #e2e8f0;">
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td width="50%">
+                          <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 2px;">Interview Date</span>
+                          <strong style="font-size: 14px; color: #0f172a;">{{ interview_date | default('At your convenience') }}</strong>
+                        </td>
+                        <td width="50%">
+                          <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 2px;">Interview Time</span>
+                          <strong style="font-size: 14px; color: #0f172a;">{{ interview_time | default('Self-paced') }}</strong>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding-top: 12px;">
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td width="50%">
+                          <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 2px;">Interview Mode</span>
+                          <strong style="font-size: 14px; color: #0f172a;">{{ interview_mode | default('Online Virtual (Voice AI)') }}</strong>
+                        </td>
+                        <td width="50%">
+                          <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 2px;">Location / Portal</span>
+                          <strong style="font-size: 14px; color: #0f172a;">{{ interview_location | default('Virtual Interview Portal') }}</strong>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
                 </tr>
               </table>
 
-              <p style="font-size: 14px; color: #64748b;">
-                💡 <strong>Important tips:</strong> Ensure you are in a quiet room, have a stable internet connection, and your microphone/audio permissions are enabled on your browser.
+              <!-- What to prepare -->
+              <h3 style="margin: 0 0 10px 0; color: #0f172a; font-size: 16px; font-weight: 700;">What you should prepare 🎙️</h3>
+              <p style="margin: 0 0 16px 0;">
+                The interview will be conducted through our custom virtual platform. It will be a dynamic conversation covering your technical experience, coding design trade-offs, and project architectural decisions.
               </p>
-              
-              <p style="font-size: 16px; margin-bottom: 0; color: #94a3b8;">
-                Best regards,<br>
-                <strong>The Talent Acquisition Team</strong><br>
-                {{ company_name }}
+              <ul style="margin: 0 0 28px 0; padding-left: 20px; color: #475569;">
+                <li style="margin-bottom: 8px;">Ensure you have a quiet environment and a stable internet connection.</li>
+                <li style="margin-bottom: 8px;">Please use a laptop or desktop with a working microphone and speaker/headphone setup.</li>
+                <li style="margin-bottom: 8px;">Be ready to think out loud and walk us through your engineering choices.</li>
+              </ul>
+
+              <!-- CTA Button -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="text-align: center; margin-bottom: 32px;">
+                <tr>
+                  <td>
+                    <a href="{{ start_url | default(interview_link | default('http://localhost:8080')) }}" target="_blank" style="display: inline-block; background-color: #10b981; color: #ffffff; text-decoration: none; padding: 16px 36px; font-size: 15px; font-weight: 700; border-radius: 8px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); text-transform: uppercase; letter-spacing: 0.02em;">
+                      Start Virtual Interview
+                    </a>
+                    <p style="margin: 12px 0 0 0; font-size: 13px; color: #64748b;">
+                      Or copy and paste this link: <a href="{{ start_url | default(interview_link | default('http://localhost:8080')) }}" style="color: #10b981; text-decoration: underline;">{{ start_url | default(interview_link | default('http://localhost:8080')) }}</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Action Confirmation Request -->
+              <p style="margin-top: 0; margin-bottom: 24px; font-style: italic; font-size: 14px; color: #64748b; text-align: center;">
+                Please reply to this email or click the link to confirm your availability.
               </p>
+
+              <!-- Sign-off -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-top: 1px solid #f1f5f9; padding-top: 24px;">
+                <tr>
+                  <td>
+                    <p style="margin: 0; font-size: 14px; color: #64748b;">Warm regards,</p>
+                    <p style="margin: 4px 0 0 0; font-size: 15px; font-weight: 700; color: #0f172a;">
+                      {{ hr_name | default('The Hiring Team') }}
+                    </p>
+                    <p style="margin: 2px 0 0 0; font-size: 13px; color: #64748b;">
+                      {{ company_name | default('Antigravity') }} · <a href="mailto:{{ hr_email | default('recruitment@antigravity.ai') }}" style="color: #64748b; text-decoration: none;">{{ hr_email | default('recruitment@antigravity.ai') }}</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
-          <!-- Footer Area -->
+          <!-- Footer -->
           <tr>
-            <td style="padding: 24px 40px; background-color: #0f172a; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.05);">
-              <p style="margin: 0; font-size: 12px; color: #475569;">
-                This is an automated communication sent on behalf of {{ company_name }}. Please do not reply directly to this email.
+            <td style="padding: 24px 40px; background-color: #f8fafc; text-align: center; border-top: 1px solid #e2e8f0;">
+              <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+                This invitation is intended for {{ candidate_name | default('Candidate') }} ({{ candidate_email | default('registered email') }}).<br>
+                © 2026 {{ company_name | default('Antigravity') }}. All rights reserved.
               </p>
             </td>
           </tr>

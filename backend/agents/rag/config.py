@@ -10,7 +10,7 @@ class RAGSettings(SharedSettings):
     )
 
     # Milvus DB Settings
-    MILVUS_HOST: str = Field(default="10.11.58.35", description="Milvus DB Server Host")
+    MILVUS_HOST: str = Field(default="127.0.0.1", description="Milvus DB Server Host")
     MILVUS_PORT: int = Field(default=19530, description="Milvus DB Server Port")
     MILVUS_COLLECTION_NAME: str = Field(default="interview_knowledge", description="Milvus collection name")
 

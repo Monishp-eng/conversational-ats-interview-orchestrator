@@ -101,7 +101,7 @@ class Settings(BaseSettings):
     debug: bool = False
     environment: str = "production"
     host: str = "0.0.0.0"
-    port: int = 8000
+    port: int = 8015
 
     parser: ParserSettings = ParserSettings()
     ocr: OcrSettings = OcrSettings()

@@ -1,5 +1,14 @@
 from pydantic import BaseModel, Field
+from typing import Optional
 
+class StartInterviewRequest(BaseModel):
+    session_id: Optional[str] = Field(default=None, description="Interview session UUID string")
+    candidate_id: Optional[str] = Field(default=None, description="Candidate ID string")
+    job_description_id: Optional[str] = Field(default="JD-SWE-AIML-EMEA-2026", description="Target job description ID")
+
+class TurnRequest(BaseModel):
+    session_id: str = Field(..., description="Interview session UUID string")
+    candidate_transcript: str = Field(..., description="Transcribed text spoken by the candidate")
 
 class ConverseRequest(BaseModel):
     session_id: str = Field(..., description="Interview session UUID string")

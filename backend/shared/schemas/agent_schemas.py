@@ -112,12 +112,18 @@ class RetrieveResponse(BaseModel):
 class CreatePlanRequest(BaseModel):
     candidate_id: str
     job_description_id: str
+    session_id: Optional[str] = None
+    job_description: Optional[str] = None
 
 class CreatePlanResponse(BaseModel):
     plan_id: str
-    steps: List[str]
-    current_step_index: int
     session_id: str
+    candidate_summary: Optional[str] = ""
+    technical_domains: Optional[List[str]] = []
+    projects_to_explore: Optional[List[Dict[str, Any]]] = []
+    competencies: Optional[List[Dict[str, Any]]] = []
+    steps: List[Any]
+    current_step_index: int = 0
 
 
 # ==========================================

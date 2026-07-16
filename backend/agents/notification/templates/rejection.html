@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Application Update - {{ company_name | default('Antigravity') }}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #334155;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; padding: 40px 15px;">
+    <tr>
+      <td align="center">
+        <!-- Mail Container -->
+        <table width="600" border="0" cellspacing="0" cellpadding="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 16px -6px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; text-align: left;">
+          
+          <!-- Header -->
+          <tr>
+            <td style="background-color: #0f172a; padding: 32px 40px; border-bottom: 3px solid #3b82f6;">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td>
+                    <h2 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">
+                      {{ company_name | default('Antigravity') }} <span style="color: #3b82f6; font-weight: 400;">| Careers</span>
+                    </h2>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding: 40px 40px 32px 40px; color: #475569; font-size: 15px; line-height: 1.7;">
+              <p style="margin-top: 0; margin-bottom: 24px; font-size: 16px; font-weight: 600; color: #0f172a;">
+                Dear {{ candidate_name | default('Candidate') }},
+              </p>
+              <p style="margin-top: 0; margin-bottom: 20px;">
+                Thank you so much for taking the time to apply for the <strong>{{ role_name | default(job_title | default('Software Engineer')) }}</strong> position at <strong>{{ company_name | default('Antigravity') }}</strong>. We truly appreciate the interest you have shown in joining our team.
+              </p>
+              <p style="margin-top: 0; margin-bottom: 20px;">
+                Our hiring team has carefully reviewed your background, skills, and experience. While we were highly impressed by your qualifications, we have decided to move forward with other candidates whose backgrounds more closely match the specific needs of this role at this time.
+              </p>
+              <p style="margin-top: 0; margin-bottom: 20px;">
+                We want to emphasize that the selection process was highly competitive, and this decision does not reflect on your talent or potential. We will keep your profile in our talent pool and will reach out if another opportunity arises that aligns with your skillset.
+              </p>
+              <p style="margin-top: 0; margin-bottom: 28px;">
+                We encourage you to keep an eye on our <a href="{{ company_website | default('http://localhost:8080') }}" style="color: #3b82f6; text-decoration: none; font-weight: 600;">Careers Page</a> for future openings, and we wish you the absolute best in your professional endeavors.
+              </p>
+              
+              <!-- Sign-off -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-top: 1px solid #f1f5f9; padding-top: 24px;">
+                <tr>
+                  <td>
+                    <p style="margin: 0; font-size: 14px; color: #64748b;">Sincerely,</p>
+                    <p style="margin: 4px 0 0 0; font-size: 15px; font-weight: 700; color: #0f172a;">
+                      {{ hr_name | default('The Hiring Team') }}
+                    </p>
+                    <p style="margin: 2px 0 0 0; font-size: 13px; color: #64748b;">
+                      {{ company_name | default('Antigravity') }} · <a href="mailto:{{ hr_email | default('recruitment@antigravity.ai') }}" style="color: #64748b; text-decoration: none;">{{ hr_email | default('recruitment@antigravity.ai') }}</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding: 24px 40px; background-color: #f8fafc; text-align: center; border-top: 1px solid #e2e8f0;">
+              <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+                This is an automated communication regarding your application status. Please do not reply directly to this email.<br>
+                © 2026 {{ company_name | default('Antigravity') }}. All rights reserved.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

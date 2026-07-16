@@ -3,7 +3,7 @@ import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from fastapi import FastAPI, Header, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import List, Optional
 
 from backend.orchestrator.graph import interview_graph
@@ -24,6 +24,14 @@ class ConverseRequest(BaseModel):
     session_id: str
     candidate_id: str
     transcript: str
+
+    @field_validator("transcript")
+    @classmethod
+    def transcript_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("transcript must not be blank")
+        return value
 
 class ConverseResponse(BaseModel):
     session_id: str
@@ -64,6 +72,12 @@ async def start_interview(
         "final_report": None
     }
 
+    if x_candidate_id and payload.candidate_id != x_candidate_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="candidate_id must match the authenticated candidate",
+        )
+
     try:
         state = await interview_graph.ainvoke(initial_state, config=_session_config(payload.session_id))
 
@@ -88,7 +102,7 @@ async def start_interview(
 
 
 @app.post("/api/v1/interview/converse", response_model=ConverseResponse)
-async def converse(payload: ConverseRequest):
+async def converse(payload: ConverseRequest, x_candidate_id: str = Header(default="")):
     """
     Processes ONE candidate dialogue turn:
       1. loads the session's REAL persisted state from the checkpointer,
@@ -97,11 +111,23 @@ async def converse(payload: ConverseRequest):
     """
     config = _session_config(payload.session_id)
 
+    if x_candidate_id and payload.candidate_id != x_candidate_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="candidate_id must match the authenticated candidate",
+        )
+
     snapshot = await interview_graph.aget_state(config)
     if snapshot is None or not snapshot.next:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="No active interview found for this session_id (call /start first)"
+        )
+
+    if snapshot.values.get("candidate_id") != payload.candidate_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This interview session belongs to a different candidate",
         )
 
     try:

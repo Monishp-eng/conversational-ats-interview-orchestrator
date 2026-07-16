@@ -25,14 +25,26 @@ async def post_with_retry(url: str, json_payload: dict | None = None, timeout: f
 
 # Downstream agent endpoint URLs
 AGENTS = {
-    "resume_screening": "http://localhost:8015",
-    "candidate_profile": "http://localhost:8030",
-    "interview_planner": "http://localhost:8050",
-    "conversational_ai": "http://localhost:8060",
-    "technical_eval": "http://localhost:8070",
-    "integrity": "http://localhost:8075",
-    "decision_reporting": "http://localhost:8090"
+    "resume_screening": "http://localhost:8000",
+    "candidate_profile": "http://localhost:8000",
+    "interview_planner": "http://localhost:8000",
+    "conversational_ai": "http://localhost:8000",
+    "technical_eval": "http://localhost:8000",
+    "integrity": "http://localhost:8000",
+    "decision_reporting": "http://localhost:8000"
 }
+
+
+def _plan_step_label(step: Any, index: int) -> str:
+    """Convert a rich planner step into a stable candidate-facing label."""
+    if isinstance(step, str) and step.strip():
+        return step.strip()
+    if isinstance(step, dict):
+        for key in ("objective", "focus_area", "title", "name"):
+            value = step.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    return f"Interview stage {index + 1}"
 
 # ========================================================
 # 1. Graph Nodes Implementation
@@ -93,18 +105,28 @@ async def create_plan_node(state: InterviewState) -> Dict[str, Any]:
             f"{AGENTS['interview_planner']}/api/v1/planner/create",
             json_payload={
                 "candidate_id": state["candidate_id"],
-                "job_description_id": "default-jd-1"
+                "job_description_id": "default-jd-1",
+                "session_id": state["session_id"],
             }
         )
         data = response.json()
-        steps = data.get("steps", [])
+        raw_steps = data.get("steps", [])
+        steps = [_plan_step_label(step, index) for index, step in enumerate(raw_steps)]
+        if not steps:
+            raise ValueError("Planner returned an empty interview plan")
         return {
             "interview_plan": steps,
             "current_step_index": 0,
             "current_step_name": steps[0] if steps else None
         }
     except Exception:
-        fallback_steps = ["Intro", "Technical Q&A", "Live Coding", "Behavioral", "Close"]
+        fallback_steps = [
+            "Introduction & Background Verification",
+            "Deep-Dive into Past Projects",
+            "Architectural Discussion & Problem Solving",
+            "Behavioral & Team Collaboration",
+            "Role Expectations & Candidate Q&A"
+        ]
         return {
             "interview_plan": fallback_steps,
             "current_step_index": 0,
@@ -130,6 +152,23 @@ async def converse_node(state: InterviewState) -> Dict[str, Any]:
     print(f"[Orchestrator] Running Conversation Node ({step_name})...")
 
     interviewer_reply = f"[{step_name}] Thanks for that answer. Let's move on."
+    # Use the conductor's adaptive reply when it is available.  Local
+    # development remains usable if that optional service is offline.
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.post(
+                f"{AGENTS['conversational_ai']}/api/v1/interview/turn",
+                json={
+                    "session_id": state["session_id"],
+                    "candidate_transcript": transcript,
+                },
+            )
+            response.raise_for_status()
+            reply = response.json().get("interviewer_reply_text")
+            if isinstance(reply, str) and reply.strip():
+                interviewer_reply = reply.strip()
+    except (httpx.HTTPError, ValueError):
+        pass
 
     # Advance the plan: this turn completed the current step
     plan = state.get("interview_plan") or []
@@ -234,8 +273,33 @@ async def decision_node(state: InterviewState) -> Dict[str, Any]:
     Calls Santhosh's Decision and Dashboard Agent to compile scorecard results.
     """
     print("[Orchestrator] Running Final Decision & Dashboard Node...")
-    # POST to port 8090
-    return {"final_report": {"overall_score": 87.5, "decision": "Hire"}}
+    evaluations = state.get("evaluations") or {}
+    try:
+        response = await post_with_retry(
+            f"{AGENTS['decision_reporting']}/api/v1/report/generate",
+            json_payload={
+                "session_id": state["session_id"],
+                "candidate_id": state["candidate_id"],
+                "evaluations": evaluations,
+            },
+            timeout=10.0,
+        )
+        report = response.json()
+        return {"final_report": {
+            "overall_score": report.get("overall_score", 0.0),
+            "decision": report.get("decision", "Hold"),
+            "report_url": report.get("report_url"),
+        }}
+    except Exception:
+        scores = [
+            evaluations.get("technical_score"),
+            evaluations.get("communication_score"),
+            evaluations.get("integrity_score"),
+        ]
+        valid_scores = [float(score) for score in scores if isinstance(score, (int, float))]
+        overall_score = round(sum(valid_scores) / len(valid_scores), 2) if valid_scores else 0.0
+        decision = "Hire" if overall_score >= 75 and not evaluations.get("is_flagged_for_review") else "Hold"
+        return {"final_report": {"overall_score": overall_score, "decision": decision}}
 
 # ========================================================
 # 2. Conditional Routing Logic

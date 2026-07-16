@@ -32,7 +32,7 @@ class SharedSettings(BaseSettings):
         description="URL of remote Linux LLM server (e.g. Ollama/vLLM)"
     )
     MODEL_NAME: str = Field(
-        default="llama3.2:latest",
+        default="qwen2.5:0.5b",
         description="Name of the model to query in Ollama"
     )
     WHISPER_SERVER_URL: str = Field(

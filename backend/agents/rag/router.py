@@ -27,6 +27,9 @@ async def ingest_doc(payload: IngestRequest):
             category=payload.category
         )
         return RAGIngestResponse(**result)
+    except RuntimeError as e:
+        logger.error(f"Milvus ingestion unavailable: {e}")
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
     except Exception as e:
         logger.error(f"Error during ingestion endpoint call: {e}", exc_info=True)
         raise HTTPException(

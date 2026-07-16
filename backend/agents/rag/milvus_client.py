@@ -135,9 +135,10 @@ def insert_with_partition(collection: Collection, entities: list, category: str)
     logger.info(f"Inserting {len(entities[0])} records into partition '{partition_name}'...")
     
     partition = Partition(collection, partition_name)
-    partition.insert(entities)
+    result = partition.insert(entities)
     collection.flush()
     logger.info(f"Insert into partition '{partition_name}' completed successfully.")
+    return getattr(result, "insert_count", len(entities[0]))
 
 
 def search_with_partition(

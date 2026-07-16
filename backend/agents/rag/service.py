@@ -27,21 +27,23 @@ def initialize_milvus():
     Try to initialize and load the Milvus collection.
     """
     global _milvus_collection, _milvus_online, _milvus_checked
-    if _milvus_checked:
+    if _milvus_online and _milvus_collection is not None:
         return
-    _milvus_checked = True
     try:
         _milvus_collection = load_collection()
         _milvus_online = True
+        _milvus_checked = True
         logger.info("Milvus connection verified and online.")
     except Exception as e:
+        _milvus_collection = None
         _milvus_online = False
+        _milvus_checked = False
         logger.warning(f"Milvus is offline or not configured. Falling back to mock retrieval mode. Error: {e}")
 
 def ingest_document(title: str, content: str, category: str) -> Dict[str, Any]:
     """
     Ingest a document: chunk it, generate embeddings, and upload to Milvus.
-    If Milvus is offline, chunks locally and logs fallback warning.
+    This endpoint only reports success after Milvus confirms the insert.
     """
     doc_id = str(uuid.uuid4())
     chunks = split_text(content)
@@ -50,45 +52,40 @@ def ingest_document(title: str, content: str, category: str) -> Dict[str, Any]:
     logger.info(f"Ingesting document '{title}': split into {chunks_count} chunks.")
     
     if not chunks:
-        return {
-            "status": "success",
-            "document_id": doc_id,
-            "chunks_count": 0,
-            "chunks_ingested": 0
-        }
+        raise ValueError("The document did not contain text to index.")
 
     # Try connecting if not already connected
     if not _milvus_online:
         initialize_milvus()
         
-    if _milvus_online and _milvus_collection is not None:
-        try:
-            logger.info("Generating embeddings for chunks...")
-            embeddings = embed_many(chunks)
-            
-            ids = [f"{doc_id}_{i}" for i in range(chunks_count)]
-            categories = [category] * chunks_count
-            
-            entities = [
-                ids,
-                categories,
-                chunks,
-                embeddings
-            ]
-            
-            logger.info(f"Uploading {chunks_count} chunks to Milvus partition '{category}'...")
-            insert_with_partition(_milvus_collection, entities, category)
-            logger.info("Partition-aware upload to Milvus completed successfully.")
-        except Exception as e:
-            logger.error(f"Failed to insert into Milvus: {e}")
-    else:
-        logger.warning("Milvus is offline. Chunked text successfully but skipped database upload.")
+    if not _milvus_online or _milvus_collection is None:
+        raise RuntimeError("Milvus is unavailable; resume vectors were not stored.")
+
+    try:
+        logger.info("Generating embeddings for chunks...")
+        embeddings = embed_many(chunks)
+        if len(embeddings) != chunks_count:
+            raise RuntimeError("Embedding count does not match the document chunk count.")
+
+        ids = [f"{doc_id}_{i}" for i in range(chunks_count)]
+        categories = [category] * chunks_count
+        entities = [ids, categories, chunks, embeddings]
+
+        logger.info(f"Uploading {chunks_count} chunks to Milvus partition '{category}'...")
+        inserted = insert_with_partition(_milvus_collection, entities, category)
+        if inserted != chunks_count:
+            raise RuntimeError(f"Milvus confirmed {inserted} of {chunks_count} chunks.")
+        logger.info("Partition-aware upload to Milvus completed successfully.")
+    except Exception as e:
+        logger.error(f"Failed to insert into Milvus: {e}")
+        raise RuntimeError(f"Milvus insert failed: {e}") from e
 
     return {
-        "status": "success",
+        "status": "stored_in_milvus",
         "document_id": doc_id,
         "chunks_count": chunks_count,
-        "chunks_ingested": chunks_count
+        "chunks_ingested": chunks_count,
+        "storage": "milvus",
     }
 
 def retrieve_context(query: str, category: str, top_k: int = 3) -> List[RAGRetrievalResult]:
