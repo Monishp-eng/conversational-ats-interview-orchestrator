@@ -1,7 +1,7 @@
 import logging
 import json
 import requests
-from backend.shared.config import settings
+from backend.agents.conversational_ai.config import settings
 from backend.agents.conversational_ai.schemas.state import DialogueTurn, InterviewState, SkillCoverage
 from backend.agents.conversational_ai.services.difficulty_controller import DifficultyController
 from backend.agents.conversational_ai.services.guardrail import GuardrailService
@@ -30,19 +30,20 @@ class InterviewOrchestrator:
     Coordinates the dialogue, updates state, adjusts difficulty, and checks guardrails.
     """
 
-    SYSTEM_INTERVIEWER_PROMPT = """You are an expert HR and Technical Interviewer. Your task is to generate a single, clear, and professional technical question.
+    SYSTEM_INTERVIEWER_PROMPT = """You are a senior, professional technical HR interviewer conducting a friendly and conversational job interview.
+Your task is to generate a single, highly engaging, and natural technical question.
 
 Requirements:
 - Target Skill: {skill}
-- Difficulty Level: {difficulty} (on a scale of 1 to 5, where 1 is basic/junior, 3 is intermediate, and 5 is advanced/expert)
-- Candidate Project Context:
-  Project Title: {project_title}
-  Project Description: {project_description}
+- Difficulty Level: {difficulty}/5 (1: basic, 3: intermediate, 5: expert/senior)
+- Candidate's Project from Resume:
+  * Title: {project_title}
+  * Description: {project_description}
 
 Instructions:
-- The question MUST directly relate to the candidate's project and how they applied the target skill ({skill}) inside that project.
-- Keep the question concise, professional, and natural, as if asked in a live interview.
-- Ask ONLY one question. Do not provide answers, explanations, or multiple-choice options.
+1. Act exactly like a real-life human interviewer. Do NOT say "Based on your project..." or "According to your resume...". Instead, frame it naturally: "Looking at your work on [Project Title], you mentioned [doing action]. How did you use {skill} to solve [problem]?" or "For your [Project Title] project, how did you handle [specific task] using {skill}?"
+2. Keep the question concise, highly conversational, and direct (1-2 sentences max).
+3. Do not include introductory boilerplate, multiple-choice options, or explanations. Ask EXACTLY one question.
 """
 
     @classmethod
@@ -104,7 +105,7 @@ Instructions:
         )
         
         ollama_payload = {
-            "model": "gemma3:4b",
+            "model": settings.MODEL_NAME,
             "messages": [
                 {"role": "user", "content": user_content}
             ],
@@ -187,7 +188,7 @@ Respond with a raw JSON object:
         try:
             ollama_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat"
             res = requests.post(ollama_url, json={
-                "model": "gemma3:4b",
+                "model": settings.MODEL_NAME,
                 "messages": [{"role": "user", "content": eval_prompt}],
                 "stream": False,
                 "format": "json"
