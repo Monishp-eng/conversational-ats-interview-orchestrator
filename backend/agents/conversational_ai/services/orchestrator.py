@@ -1,7 +1,7 @@
 import logging
 import json
 import requests
-from backend.shared.config import settings
+from backend.agents.conversational_ai.config import settings
 from backend.agents.conversational_ai.schemas.state import DialogueTurn, InterviewState, SkillCoverage
 from backend.agents.conversational_ai.services.difficulty_controller import DifficultyController
 from backend.agents.conversational_ai.services.guardrail import GuardrailService
@@ -104,7 +104,7 @@ Instructions:
         )
         
         ollama_payload = {
-            "model": "gemma3:4b",
+            "model": settings.MODEL_NAME,
             "messages": [
                 {"role": "user", "content": user_content}
             ],
@@ -187,7 +187,7 @@ Respond with a raw JSON object:
         try:
             ollama_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat"
             res = requests.post(ollama_url, json={
-                "model": "gemma3:4b",
+                "model": settings.MODEL_NAME,
                 "messages": [{"role": "user", "content": eval_prompt}],
                 "stream": False,
                 "format": "json"

@@ -1,7 +1,7 @@
 import logging
 import json
 import requests
-from backend.shared.config import settings
+from backend.agents.conversational_ai.config import settings
 
 logger = logging.getLogger("conversational_ai.guardrail")
 
@@ -39,7 +39,7 @@ Respond with a raw JSON object. Do not include markdown formatting, backticks, o
         )
         
         ollama_payload = {
-            "model": "gemma3:4b",
+            "model": settings.MODEL_NAME,
             "messages": [
                 {"role": "system", "content": cls.SYSTEM_CLASSIFIER_PROMPT},
                 {"role": "user", "content": user_content}
