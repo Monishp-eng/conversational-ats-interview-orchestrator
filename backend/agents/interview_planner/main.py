@@ -93,7 +93,7 @@ async def create_plan(payload: CreatePlanRequest, db: Session = Depends(get_db))
             response = await client.post(
                 f"{settings.MODEL_SERVER_URL}/api/generate",
                 json={
-                    "model": "gemma3:4b",
+                    "model": settings.MODEL_NAME,
                     "prompt": prompt,
                     "stream": False,
                     "format": "json"
@@ -157,7 +157,8 @@ async def create_plan(payload: CreatePlanRequest, db: Session = Depends(get_db))
     return CreatePlanResponse(
         plan_id=db_plan.id,
         steps=db_plan.steps_order_json,
-        current_step_index=db_plan.current_step_index
+        current_step_index=db_plan.current_step_index,
+        session_id=session.id
     )
 
 if __name__ == "__main__":

@@ -32,3 +32,28 @@ sentence-transformers>=2.2.2
 
 # Conversational Voice & Whisper Speech-to-Text (Sanjai & Akshya)
 faster-whisper>=0.7.0
+email-validator>=2.0.0
+websockets>=11.0
+
+# HTTP sync client (integrity agent -> Ollama LLM calls)
+requests>=2.31.0
+
+# PDF parsing — PyMuPDF provides the `fitz` module (resume ingestion)
+PyMuPDF>=1.23.0
+
+# JWT via python-jose (used alongside PyJWT in auth agent)
+python-jose[cryptography]>=3.3.0
+
+# Gateway & Orchestrator resilience — retries/backoff (Siddharth, Day 5)
+tenacity>=8.2.0
+
+# Observability: structured logging, tracing, metrics
+structlog>=23.1.0
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+opentelemetry-exporter-otlp>=1.20.0
+prometheus-client>=0.17.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0

@@ -19,24 +19,32 @@ logger = logging.getLogger("rag_agent")
 
 app = FastAPI(
     title="RAG Knowledge Agent",
-    description="Vector DB Knowledge Base Microservice for AI-Conversational HR Interview Platform",
-    version="1.0.0"
+    description="Vector DB Knowledge Base Microservice with Hybrid Search (Dense + BM25 + RRF + Cross-Encoder Reranking) for AI-Conversational HR Interview Platform",
+    version="2.0.0"
 )
 
 @app.on_event("startup")
 async def startup_event():
     """
-    On startup, load the embedding model in memory and verify connection to Milvus.
+    On startup, load the embedding model and reranker model in memory,
+    and verify connection to Milvus.
     """
     logger.info("Initializing RAG Agent service...")
     
-    # 1. Warm up embedding model
+    # 1. Warm up embedding model (bi-encoder for dense search)
     try:
         get_embedding_model()
     except Exception as e:
         logger.error(f"Startup warning: Embedding model initialization failed: {e}")
+
+    # 2. Warm up Cross-Encoder reranker model (lazy — loaded on first hybrid search)
+    try:
+        from backend.agents.rag.reranker import get_reranker_model
+        get_reranker_model()
+    except Exception as e:
+        logger.warning(f"Startup warning: Reranker model initialization failed (will retry on first use): {e}")
         
-    # 2. Test Milvus connection
+    # 3. Test Milvus connection
     try:
         initialize_milvus()
     except Exception as e:
@@ -51,7 +59,13 @@ async def health_check():
     return {
         "status": "healthy",
         "milvus_connected": _milvus_online,
-        "embedding_model": rag_settings.EMBEDDING_MODEL_NAME
+        "embedding_model": rag_settings.EMBEDDING_MODEL_NAME,
+        "reranker_model": rag_settings.RERANKER_MODEL_NAME,
+        "endpoints": [
+            "POST /api/v1/rag/ingest",
+            "POST /api/v1/rag/retrieve",
+            "POST /api/v1/rag/hybrid-retrieve"
+        ]
     }
 
 # Register routing

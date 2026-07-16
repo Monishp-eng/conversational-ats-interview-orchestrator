@@ -49,18 +49,18 @@ class ScreenResponse(BaseModel):
 # ==========================================
 
 class ProjectDetail(BaseModel):
-    title: str
-    description: str
-    technologies: List[str]
+    title: Optional[str] = "Project"
+    description: Optional[str] = ""
+    technologies: List[str] = []
 
 class ExperienceDetail(BaseModel):
-    company: str
-    role: str
-    duration: str
+    company: Optional[str] = "Unknown"
+    role: Optional[str] = "Developer"
+    duration: Optional[str] = "Unknown"
 
 class EducationDetail(BaseModel):
-    degree: str
-    school: str
+    degree: Optional[str] = "Degree"
+    school: Optional[str] = "University"
 
 class ProfileData(BaseModel):
     skills: List[str]
@@ -117,6 +117,7 @@ class CreatePlanResponse(BaseModel):
     plan_id: str
     steps: List[str]
     current_step_index: int
+    session_id: str
 
 
 # ==========================================

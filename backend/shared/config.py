@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
@@ -27,8 +28,12 @@ class SharedSettings(BaseSettings):
 
     # Remote Linux Model Serving Endpoints
     MODEL_SERVER_URL: str = Field(
-        default="http://10.11.58.35:11434",
+        default="http://localhost:11434",
         description="URL of remote Linux LLM server (e.g. Ollama/vLLM)"
+    )
+    MODEL_NAME: str = Field(
+        default="llama3.2:latest",
+        description="Name of the model to query in Ollama"
     )
     WHISPER_SERVER_URL: str = Field(
         default="http://10.11.58.35:9000",
@@ -47,5 +52,14 @@ class SharedSettings(BaseSettings):
     JWT_ALGORITHM: str = Field(default="HS256", description="JWT Encryption algorithm")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=120, description="JWT session token duration in minutes")
 
+    # Email / Notification Configurations
+    SMTP_HOST: str = Field(default="localhost", description="SMTP server host")
+    SMTP_PORT: int = Field(default=1025, description="SMTP server port")
+    SMTP_USERNAME: Optional[str] = Field(default=None, description="SMTP authentication username")
+    SMTP_PASSWORD: Optional[str] = Field(default=None, description="SMTP authentication password")
+    SMTP_FROM_EMAIL: str = Field(default="noreply@example.com", description="Default sender email address")
+    RESEND_API_KEY: Optional[str] = Field(default=None, description="Resend service API Key")
+
 # Singleton instance of settings
 settings = SharedSettings()
+

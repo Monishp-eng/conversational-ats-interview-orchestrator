@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "resume-ingestion-agent"
+version = "1.0.0"
+description = "M2 Resume Ingestion Agent - Production-grade Document Intelligence pipeline for resume parsing"
+requires-python = ">=3.11"
+license = {text = "Proprietary"}
+authors = [
+    {name = "AI HR Platform Team"},
+]
+
+dependencies = [
+    # Core
+    "fastapi[standard]>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.18",
+
+    # Parsing
+    "docling>=2.100.0",
+    "pymupdf>=1.24.0",
+    "python-docx>=1.1.0",
+
+    # OCR
+    "pytesseract>=0.3.13",
+    "Pillow>=11.0.0",
+    "pdf2image>=1.17.0",
+
+    # Validation
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "email-validator>=2.2.0",
+    "phonenumbers>=8.13.0",
+    "httpx>=0.28.0",
+
+    # Logging
+    "structlog>=24.4.0",
+
+    # Metrics
+    "prometheus-client>=0.21.0",
+    "prometheus-fastapi-instrumentator>=7.0.0",
+
+    # Tracing
+    "opentelemetry-api>=1.29.0",
+    "opentelemetry-sdk>=1.29.0",
+    "opentelemetry-instrumentation-fastapi>=0.50b0",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.29.0",
+
+    # Utils
+    "python-magic-bin>=0.4.14; sys_platform == 'win32'",
+    "python-magic>=0.4.27; sys_platform != 'win32'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.28.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.8.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/resume_ingestion"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.coverage.run]
+source = ["src/resume_ingestion"]
+omit = ["tests/*"]
+

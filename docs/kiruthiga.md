@@ -16,21 +16,26 @@ You manage the search engine. All other agents query you to get grounded context
 ---
 
 ## 🔌 API Endpoint Checklist
-* [ ] `POST /api/v1/rag/ingest` – Ingest documents, chunk, generate embeddings, and upload to Milvus.
-* [ ] `POST /api/v1/rag/retrieve` – Query the vector store and return context chunks.
+* [x] `POST /api/v1/rag/ingest` – Ingest documents, chunk, generate embeddings, and upload to Milvus.
+* [x] `POST /api/v1/rag/retrieve` – Query the vector store and return context chunks (dense-only search).
+* [x] `POST /api/v1/rag/hybrid-retrieve` – Hybrid search: Dense + BM25 + RRF fusion + Cross-Encoder reranking.
 
 ---
 
 ## 📅 Your Weekly Milestones
 
-- [ ] **Day 1: Setup & Mock retrieve**
+- [x] **Day 1: Setup & Mock retrieve**
   - Create a FastAPI service in `backend/agents/rag/`.
   - Expose `/retrieve` returning dummy rubric texts.
-- [ ] **Day 2: Milvus Collection Configuration**
+- [x] **Day 2: Milvus Collection Configuration**
   - Connect to the local Milvus service (loaded from docker-compose).
   - Define collection index schemas (`id`, `category`, `text`, `vector`).
-- [ ] **Day 3: Text Loader & Local Embeddings**
+- [x] **Day 3: Text Loader & Local Embeddings**
   - Implement parsing utilities to chunk coding challenges or JD expectations.
   - Load `all-MiniLM-L6-v2` locally to embed chunks and upload vectors.
-- [ ] **Day 4: Similarity Search Integration**
+- [x] **Day 4: Similarity Search Integration**
   - Implement similarity search endpoints and test retrieval scores.
+- [x] **Day 5: Production RAG Optimizations**
+  - Integrate a Cross-Encoder model (bge-reranker-base) to rerank Milvus retrieval context chunks.
+  - Implement BM25 sparse keyword search + Reciprocal Rank Fusion (RRF) for hybrid search.
+  - Expose `POST /api/v1/rag/hybrid-retrieve` endpoint with multi-signal scoring.

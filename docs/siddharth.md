@@ -35,5 +35,8 @@ You own the central routing, workflow orchestration, and integrity proctoring la
   - Build `backend/orchestrator/state.py` and `graph.py`.
   - Set up the `/api/v1/eval/integrity` endpoint to capture activity logs in PostgreSQL.
 - [ ] **Day 4: Integration testing**
-  - Compile the proctoring score calculation (deducting points for tab switches, blurs).
+  - Connect with Sabareesh's and Sanjai's services.
   - Test and verify the end-to-end converse-and-evaluate state loop.
+- [ ] **Day 5: Production Resilience & Rate Limiting**
+  - Implement Redis token-bucket rate limiting at the API Gateway level (port 8000).
+  - Add tenacity retry wrappers, timeouts, and circuit breakers to LangGraph orchestrator nodes.

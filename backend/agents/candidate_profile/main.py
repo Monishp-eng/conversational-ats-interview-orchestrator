@@ -69,7 +69,7 @@ async def generate_profile(payload: GenerateProfileRequest, db: Session = Depend
             response = await client.post(
                 f"{settings.MODEL_SERVER_URL}/api/generate",
                 json={
-                    "model": "gemma3:4b",
+                    "model": settings.MODEL_NAME,
                     "prompt": prompt,
                     "stream": False,
                     "format": "json" # Enforce JSON output format
@@ -91,9 +91,21 @@ async def generate_profile(payload: GenerateProfileRequest, db: Session = Depend
     except Exception as e:
         # Fallback profile structure in case LLM connection fails or format is invalid
         print(f"Error calling LLM server: {e}")
-        # Simple fallback parsing using keywords for testing purposes
+        
+        # Perform dynamic keyword scanning across standard skills for local/offline testing
+        text_lower = payload.raw_resume_text.lower()
+        supported_skills = [
+            "Python", "FastAPI", "Django", "Flask", "JavaScript", "TypeScript", 
+            "React", "Vue", "Angular", "Node.js", "Express", "SQL", "PostgreSQL", 
+            "MySQL", "MongoDB", "Docker", "Kubernetes", "Git", "GitHub", "AWS", 
+            "Azure", "GCP", "Java", "Spring Boot", "C++", "C#", "HTML", "CSS", "Machine Learning", "Deep Learning"
+        ]
+        extracted_skills = [s for s in supported_skills if s.lower() in text_lower or (s.replace(".", "").lower() in text_lower)]
+        if not extracted_skills:
+            extracted_skills = ["Software Development"]
+
         structured_profile = {
-            "skills": ["Python", "FastAPI"] if "python" in payload.raw_resume_text.lower() else ["Software Development"],
+            "skills": extracted_skills,
             "projects": [{"title": "CV Project", "description": "Candidate CV upload", "technologies": []}],
             "experience": [{"company": "Unknown", "role": "Developer", "duration": "Unknown"}],
             "education": [{"degree": "B.S. Computer Science", "school": "University"}],

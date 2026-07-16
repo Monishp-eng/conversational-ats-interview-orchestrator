@@ -1,72 +1,144 @@
-# 🔍 RAG Knowledge Agent
-**Developer:** Kiruthiga
+# RAG Knowledge Agent — Microservice Documentation
 
-## 📋 Responsibilities
-You manage the vector knowledge base of the platform. All other agents rely on you to fetch grounded context:
-1. **Document Chunking & Embedding**: Ingest company docs, JD rubrics, coding challenges, and behavior questions, chunk them, and generate embeddings.
-2. **Milvus Setup**: Maintain collection schemas and vector indexes in the Milvus instance.
-3. **Hybrid Search & Retrieval**: Retrieve relevant context (e.g., specific coding questions, grading rubrics, or JD expectations) for the Interview Planner and Technical/Coding Evaluation agents.
+## Overview
+The RAG (Retrieval-Augmented Generation) Knowledge Agent provides semantic search over interview knowledge bases (rubrics, policies, JD expectations) using **Milvus vector database** with **hybrid search** capabilities.
 
-## 🛠️ Tech Stack
-* **Framework**: FastAPI (Python 3.11)
-* **Vector DB**: Milvus (exposing gRPC port `19530` / HTTP port `9091`)
-* **Libraries**: `pymilvus`, `sentence-transformers` (runs locally for generating embeddings)
-* **Ingestion Source**: Pre-seeded markdown files or PDFs representing coding questions, interview rubrics, and company policies.
+**Port**: `8040` | **Base URL**: `http://localhost:8040`
 
-## 🔌 API Schema Contracts
+---
 
-### 1. Ingest Knowledge Documents (`POST /api/v1/rag/ingest`)
-**Request Body (`IngestRequest`):**
-```json
-{
-  "document_title": "Python Developer JD Rubric",
-  "content": "Evaluate candidate on: 1. Python decorators... 2. AsyncIO... 3. GIL details...",
-  "category": "rubric"
-}
+## Architecture
+
 ```
-**Response Body (`IngestResponse`):**
+Query ──► Dense Search (Milvus HNSW, cosine) ──┐
+                                                ├── RRF Fusion ──► Cross-Encoder Reranker ──► Results
+Query ──► BM25 Sparse Keyword Search ──────────┘
+```
+
+### Components
+
+| File | Purpose |
+|------|---------|
+| `main.py` | FastAPI app with startup warmup (embeddings + reranker + Milvus) |
+| `router.py` | API endpoints: `/ingest`, `/retrieve`, `/hybrid-retrieve` |
+| `service.py` | Core logic — dense search, hybrid search pipeline, fallback |
+| `hybrid_search.py` | BM25 implementation + Reciprocal Rank Fusion (RRF) |
+| `reranker.py` | Cross-Encoder reranker (`bge-reranker-base`) |
+| `milvus_client.py` | Milvus connection, collection, and index management |
+| `embeddings.py` | `all-MiniLM-L6-v2` sentence embedding model |
+| `chunking.py` | Text chunker (500 chars, 50 overlap) |
+| `schemas.py` | Pydantic request/response models |
+| `config.py` | Environment-driven settings |
+| `seed_kb.py` | Sample data seeder script |
+
+---
+
+## API Endpoints
+
+### 1. `POST /api/v1/rag/ingest` — Ingest Document
+```bash
+curl -X POST http://localhost:8040/api/v1/rag/ingest \
+  -H "Content-Type: application/json" \
+  -d '{
+    "document_title": "Python Rubric",
+    "content": "Evaluate candidate on decorators, AsyncIO, and GIL.",
+    "category": "rubric"
+  }'
+```
+
+**Response** (201):
 ```json
 {
   "status": "success",
-  "document_id": "f516a50b-80df-498c-8f92-5d9c79218652",
-  "chunks_count": 3
+  "document_id": "abc-123",
+  "chunks_count": 1,
+  "chunks_ingested": 1
 }
 ```
 
-### 2. Retrieve Grounded Context (`POST /api/v1/rag/retrieve`)
-**Request Body (`RetrieveRequest`):**
-```json
-{
-  "query": "What are the questions and evaluation criteria for Python AsyncIO?",
-  "category": "rubric",
-  "top_k": 2
-}
+### 2. `POST /api/v1/rag/retrieve` — Dense Vector Search
+```bash
+curl -X POST http://localhost:8040/api/v1/rag/retrieve \
+  -H "Content-Type: application/json" \
+  -d '{"query": "Python AsyncIO evaluation", "category": "rubric", "top_k": 3}'
 ```
-**Response Body (`RetrieveResponse`):**
+
+**Response** (200):
 ```json
 {
   "results": [
-    {
-      "text": "AsyncIO Rubric: Verify candidate's understanding of event loop, coroutines, and tasks. Ask: 'Explain how task scheduling works.'",
-      "score": 0.89
-    }
+    {"text": "...", "score": 0.67, "category": "rubric"}
   ]
 }
 ```
 
+### 3. `POST /api/v1/rag/hybrid-retrieve` — Hybrid Search ⭐
+```bash
+curl -X POST http://localhost:8040/api/v1/rag/hybrid-retrieve \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "How to evaluate Python AsyncIO skills?",
+    "category": "rubric",
+    "top_k": 3,
+    "use_reranker": true
+  }'
+```
+
+**Response** (200):
+```json
+{
+  "results": [
+    {
+      "text": "Evaluate candidate on: decorators, AsyncIO, GIL...",
+      "category": "rubric",
+      "dense_score": 0.6715,
+      "bm25_score": 2.3456,
+      "hybrid_score": 0.032787,
+      "reranker_score": 0.9823
+    }
+  ],
+  "search_mode": "hybrid+reranker"
+}
+```
+
+**Search modes**: `hybrid+reranker`, `hybrid`, `dense_only`, `fallback`
+
+### 4. `GET /health` — Health Check
+```bash
+curl http://localhost:8040/health
+```
+
 ---
 
-## 📅 Kiruthiga's RAG Implementation Checklist
+## How It Works
 
-- [ ] **Day 1: Setup & Mocking**
-  - Create `main.py` in `backend/agents/rag/`.
-  - Expose `/api/v1/rag/retrieve` returning static mock markdown rubrics.
-- [ ] **Day 2: Milvus Collection Init**
-  - Connect to the Milvus container (referencing `MILVUS_HOST` from shared config).
-  - Define the collection schema: `id`, `category`, `text`, `vector` (embedding size 384 or 768).
-- [ ] **Day 3: Ingestion Pipeline & Local Embeddings**
-  - Write document loader and recursive character chunker.
-  - Load a small local sentence-transformers model (e.g., `all-MiniLM-L6-v2`) in memory to encode chunks into vectors and upload to Milvus.
-- [ ] **Day 4: Retrieval API & Hybrid Search**
-  - Implement vector similarity retrieval.
-  - Create test cases to search for matching rubrics when query is passed.
+### Hybrid Search Pipeline
+1. **Over-fetch** from Milvus: `top_k × 3` candidates via dense cosine search
+2. **BM25 scoring**: Score all candidates with BM25 keyword relevance
+3. **RRF fusion**: Combine dense + BM25 rankings via Reciprocal Rank Fusion
+4. **Cross-Encoder reranking** (optional): Rerank fused results with `bge-reranker-base`
+
+### Why Hybrid?
+- **Dense search** captures semantic meaning ("eval criteria" → "grading rubric")
+- **BM25 search** captures exact keyword matches ("AsyncIO" → documents mentioning "AsyncIO")
+- **RRF** combines both signals without needing weight tuning
+- **Cross-Encoder** provides the most accurate final ranking
+
+---
+
+## Quick Start
+```bash
+# 1. Start Milvus
+docker compose -f docker/docker-compose-models.yml up -d milvus etcd minio
+
+# 2. Start RAG server
+python -m uvicorn backend.agents.rag.main:app --host 127.0.0.1 --port 8040
+
+# 3. Seed knowledge base
+python backend/agents/rag/seed_kb.py
+
+# 4. Test hybrid search
+curl -X POST http://127.0.0.1:8040/api/v1/rag/hybrid-retrieve \
+  -H "Content-Type: application/json" \
+  -d '{"query": "Python AsyncIO", "top_k": 3, "use_reranker": true}'
+```

@@ -1,4 +1,7 @@
 import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+
 import logging
 from fastapi.testclient import TestClient
 from backend.agents.technical_evaluation.main import app
@@ -42,15 +45,15 @@ TEST_CASES = [
 
 def run_tests():
     print("=" * 60)
-    print("🚀 Running Technical Evaluation Agent Tests...")
+    print("Running Technical Evaluation Agent Tests...")
     print("=" * 60)
     
     passed_all = True
     for i, tc in enumerate(TEST_CASES, 1):
-        print(f"\n📝 Test Case {i}: {tc['name']}")
-        print(f"❓ Question: {tc['question']}")
-        print(f"✍️ Candidate Answer: {tc['candidate_answer']}")
-        print(f"📋 Rubric: {tc['grading_rubric']}")
+        print(f"\nTest Case {i}: {tc['name']}")
+        print(f"Question: {tc['question']}")
+        print(f"Candidate Answer: {tc['candidate_answer']}")
+        print(f"Rubric: {tc['grading_rubric']}")
         print("-" * 40)
         
         payload = {
@@ -66,27 +69,27 @@ def run_tests():
             
             if response.status_code == 200:
                 data = response.json()
-                print("🟢 Success! Response Schema Validated.")
-                print(f"📊 Technical Score: {data['technical_score']}/100")
-                print(f"⭐ Criteria Scores:")
+                print("Success! Response Schema Validated.")
+                print(f"Technical Score: {data['technical_score']}/100")
+                print(f"Criteria Scores:")
                 print(f"   - Correctness: {data['criteria']['correctness']}/100")
                 print(f"   - Depth: {data['criteria']['depth']}/100")
                 print(f"   - Reasoning: {data['criteria']['reasoning']}/100")
-                print(f"💬 Feedback: {data['feedback']}")
-                print(f"🛠️ Key Skills Verified: {', '.join(data['key_skills_verified'])}")
+                print(f"Feedback: {data['feedback']}")
+                print(f"Key Skills Verified: {', '.join(data['key_skills_verified'])}")
             else:
-                print(f"🔴 Failed with status code: {response.status_code}")
+                print(f"Failed with status code: {response.status_code}")
                 print(f"Response: {response.text}")
                 passed_all = False
         except Exception as e:
-            print(f"💥 Error invoking test: {e}")
+            print(f"Error invoking test: {e}")
             passed_all = False
             
     print("\n" + "=" * 60)
     if passed_all:
-        print("🏆 All tests passed successfully!")
+        print("All tests passed successfully!")
     else:
-        print("⚠️ Some tests failed or the model server was unreachable.")
+        print("Some tests failed or the model server was unreachable.")
     print("=" * 60)
 
 if __name__ == "__main__":

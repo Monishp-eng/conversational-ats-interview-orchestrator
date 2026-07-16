@@ -1,0 +1,47 @@
+{
+    "experience": [
+        "(?i)^[\\s]*(work\\s+experience|professional\\s+experience|employment\\s+history|career\\s+history|work\\s+history|experience|relevant\\s+experience|industry\\s+experience)[\\s]*:?[\\s]*$"
+    ],
+    "education": [
+        "(?i)^[\\s]*(education|educational\\s+background|academic\\s+background|degrees|qualifications|academic\\s+qualifications|educational\\s+qualifications)[\\s]*:?[\\s]*$"
+    ],
+    "skills": [
+        "(?i)^[\\s]*(skills|technical\\s+skills|core\\s+competencies|technologies|tech\\s+stack|tools\\s+&\\s+technologies|tools\\s+and\\s+technologies|key\\s+skills|areas\\s+of\\s+expertise)[\\s]*:?[\\s]*$"
+    ],
+    "projects": [
+        "(?i)^[\\s]*(projects|personal\\s+projects|academic\\s+projects|key\\s+projects|portfolio|notable\\s+projects|project\\s+experience)[\\s]*:?[\\s]*$"
+    ],
+    "summary": [
+        "(?i)^[\\s]*(professional\\s+summary|summary|profile|about\\s+me|objective|career\\s+objective|executive\\s+summary|professional\\s+profile|career\\s+summary)[\\s]*:?[\\s]*$"
+    ],
+    "certifications": [
+        "(?i)^[\\s]*(certifications|licenses|credentials|certificates|professional\\s+certifications|licenses\\s+&\\s+certifications)[\\s]*:?[\\s]*$"
+    ],
+    "awards": [
+        "(?i)^[\\s]*(awards|honors|honours|achievements|recognition|awards\\s+&\\s+honors|accomplishments)[\\s]*:?[\\s]*$"
+    ],
+    "publications": [
+        "(?i)^[\\s]*(publications|research\\s+papers|papers|journal\\s+articles|conference\\s+papers|research\\s+work|articles)[\\s]*:?[\\s]*$"
+    ],
+    "volunteer": [
+        "(?i)^[\\s]*(volunteer\\s+experience|volunteering|community\\s+service|social\\s+work|volunteer\\s+work)[\\s]*:?[\\s]*$"
+    ],
+    "languages": [
+        "(?i)^[\\s]*(languages|language\\s+proficiency|spoken\\s+languages|foreign\\s+languages)[\\s]*:?[\\s]*$"
+    ],
+    "interests": [
+        "(?i)^[\\s]*(interests|hobbies|activities|personal\\s+interests|extracurricular)[\\s]*:?[\\s]*$"
+    ],
+    "references": [
+        "(?i)^[\\s]*(references|professional\\s+references|referees)[\\s]*:?[\\s]*$"
+    ],
+    "contact": [
+        "(?i)^[\\s]*(contact|contact\\s+information|contact\\s+details|personal\\s+details|personal\\s+information)[\\s]*:?[\\s]*$"
+    ],
+    "courses": [
+        "(?i)^[\\s]*(courses|coursework|relevant\\s+coursework|online\\s+courses|training)[\\s]*:?[\\s]*$"
+    ],
+    "leadership": [
+        "(?i)^[\\s]*(leadership|leadership\\s+experience|positions\\s+of\\s+responsibility|extracurricular\\s+activities)[\\s]*:?[\\s]*$"
+    ]
+}

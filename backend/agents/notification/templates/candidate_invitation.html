@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interview Invitation</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #0f172a; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; padding: 40px 20px;">
+    <tr>
+      <td align="center">
+        <!-- Main Card Container -->
+        <table width="600" border="0" cellspacing="0" cellpadding="0" style="background: #1e293b; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.05);">
+          
+          <!-- Top Gradient Header -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); padding: 40px; text-align: center;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 800; letter-spacing: -0.025em;">AI Interview Invitation</h1>
+              <p style="margin: 8px 0 0 0; color: #e0e7ff; font-size: 16px; font-weight: 500;">Your next career step awaits</p>
+            </td>
+          </tr>
+
+          <!-- Main Content Body -->
+          <tr>
+            <td style="padding: 40px; color: #cbd5e1; line-height: 1.6;">
+              <p style="margin-top: 0; font-size: 18px; font-weight: 600; color: #ffffff;">Hello {{ candidate_name }},</p>
+              
+              <p style="font-size: 16px; color: #94a3b8;">
+                Congratulations! Your application for the <strong style="color: #6366f1;">{{ position }}</strong> role at <strong>{{ company_name }}</strong> has successfully passed the initial resume screening stage.
+              </p>
+              
+              <p style="font-size: 16px; color: #94a3b8;">
+                We would love to invite you to complete a conversational, AI-driven technical and behavioral interview on our platform. The session is fully interactive and will evaluate key competencies related to your profile.
+              </p>
+              
+              <!-- Call to Action Box -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 32px 0; background: rgba(99, 102, 241, 0.05); border-radius: 12px; border: 1px dashed rgba(99, 102, 241, 0.2); padding: 24px; text-align: center;">
+                <tr>
+                  <td>
+                    <p style="margin: 0 0 16px 0; font-size: 14px; color: #94a3b8; font-weight: 500;">Click below to launch your conversational interview session:</p>
+                    <a href="{{ interview_link }}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; font-size: 16px; font-weight: 600; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4), 0 2px 4px -1px rgba(99, 102, 241, 0.2); transition: all 0.2s;">
+                      Start AI Interview
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="font-size: 14px; color: #64748b;">
+                💡 <strong>Important tips:</strong> Ensure you are in a quiet room, have a stable internet connection, and your microphone/audio permissions are enabled on your browser.
+              </p>
+              
+              <p style="font-size: 16px; margin-bottom: 0; color: #94a3b8;">
+                Best regards,<br>
+                <strong>The Talent Acquisition Team</strong><br>
+                {{ company_name }}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer Area -->
+          <tr>
+            <td style="padding: 24px 40px; background-color: #0f172a; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.05);">
+              <p style="margin: 0; font-size: 12px; color: #475569;">
+                This is an automated communication sent on behalf of {{ company_name }}. Please do not reply directly to this email.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

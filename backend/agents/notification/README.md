@@ -1,5 +1,5 @@
 # ✉️ Email & Notifications Agent
-**Developer:** Shaylaja
+**Developer:** Sivabalaji
 
 ## 📋 Responsibilities
 Your module handles outbound transactional communications:

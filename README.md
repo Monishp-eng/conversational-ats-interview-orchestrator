@@ -38,7 +38,7 @@ An enterprise-grade, Conversational AI-first HR Recruitment and Interview Platfo
               ▼               ▼                ▼
        Technical        Communication      Integrity
        Evaluation         Evaluation       Monitoring
-        (Akshya)           (Sanjai)        (Siddharth)
+        (Akshya)          (Shaylaja)       (Shaylaja)
               └───────────────┴────────────────┴────────────────┘
                                                 │
                                                 ▼
@@ -66,15 +66,15 @@ The project is split among **8 members** as follows:
 | Member | Role / Component | Folder | Key Responsibilities |
 | :--- | :--- | :--- | :--- |
 | **Monish P** | **Project Lead & Chief AI Architect** | [`docs/monish_p.md`](./docs/monish_p.md) | Technical architecture overview, master DB schemas, code review and branch merges. |
-| **Siddharth** | Gateway, Orchestration & Integrity | [`backend/gateway/`](./backend/gateway/) & [`backend/orchestrator/`](./backend/orchestrator/) & [`docs/siddharth.md`](./docs/siddharth.md) | API Gateway routing, JWT decoding, compiling LangGraph workflows, and session integrity/proctoring telemetry. |
+| **Siddharth** | Gateway & Orchestration | [`backend/gateway/`](./backend/gateway/) & [`backend/orchestrator/`](./backend/orchestrator/) & [`docs/siddharth.md`](./docs/siddharth.md) | API Gateway routing, CORS headers, JWT decoding, and compiling LangGraph workflows. |
 | **Sivabalaji** | Profile & Planner Agents | [`backend/agents/candidate_profile/`](./backend/agents/candidate_profile/) & [`backend/agents/interview_planner/`](./backend/agents/interview_planner/) & [`docs/sivabalaji.md`](./docs/sivabalaji.md) | Parsing CV text to JSON profiles via remote LLM, and compiling customized candidate interview plans. |
 | **Santhosh** | **Project Manager & QA Lead** | [`docs/santhosh.md`](./docs/santhosh.md) | Progress coordination, verifying developer task milestones, schema and API compliance audits. |
-| **Sanjai** | Conversational Core & Soft Skills | [`backend/agents/conversational_ai/`](./backend/agents/conversational_ai/) & [`backend/agents/communication_integrity/`](./backend/agents/communication_integrity/) | Voice conversation flow, Whisper STT client, ElevenLabs TTS, and fluency/grammar evaluation. |
+| **Sanjai** | Conversational Core | [`backend/agents/conversational_ai/`](./backend/agents/conversational_ai/) & [`docs/sanjai.md`](./docs/sanjai.md) | Voice conversation flow, Whisper STT client, and ElevenLabs TTS audio generation. |
 | **Sherwin** | Auth Agent | [`backend/agents/auth/`](./backend/agents/auth/) | Sign up, login, JWT token generation, PostgreSQL session tables |
 | **Sabareesh** | **Resume Screening & PM Assistant** | [`backend/agents/resume_screening/`](./backend/agents/resume_screening/) & [`docs/sabareesh.md`](./docs/sabareesh.md) | PDF parsing, OCR, ATS scoring, and partnering with Santhosh to monitor task workflow and git progress. |
 | **Kiruthiga** | RAG Agent | [`backend/agents/rag/`](./backend/agents/rag/) | Milvus vector database, chunking loader, hybrid text search (BGE-M3) |
 | **Akshya** | Tech Evaluation & DevOps | [`backend/agents/technical_evaluation/`](./backend/agents/technical_evaluation/) & [`docs/model_setup_guide.md`](./docs/model_setup_guide.md) | Technical transcript answers scoring, deploying remote Linux model containers (Ollama/Gemma3, Whisper). |
-| **Shaylaja** | Email & Notifications Agent | [`backend/agents/notification/`](./backend/agents/notification/) & [`docs/shaylaja.md`](./docs/shaylaja.md) | Sending transactional candidate emails, scheduling updates, and recruiter HTML scorecard templates. |
+| **Shaylaja** | Communication, Integrity & Email Agents | [`backend/agents/communication_integrity/`](./backend/agents/communication_integrity/) & [`backend/agents/notification/`](./backend/agents/notification/) & [`docs/shaylaja.md`](./docs/shaylaja.md) | Session telemetry proctoring, soft skills evaluations, Jinja2 emails, and SMTP notifications. |
 
 ---
 
