@@ -2,7 +2,7 @@ import requests
 import json
 import sys
 
-RAG_URL = "http://127.0.0.1:8002/api/v1/rag/ingest"
+RAG_URL = "http://127.0.0.1:8040/api/v1/rag/ingest"
 
 # Default seed documents representing interview criteria and rubrics
 SEED_DOCS = [
