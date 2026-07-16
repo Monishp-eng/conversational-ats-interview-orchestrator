@@ -159,13 +159,16 @@ async def create_tts_audio(reply_text: str) -> str:
         return f"https://example.com/audio/{filename}"
 
 
-async def process_conversation(session_id: str, audio: UploadFile, db: Session) -> ConverseResponse:
+async def process_conversation(session_id: str, audio: UploadFile, db: Session, typed_transcript: str = None) -> ConverseResponse:
     """
     Refactored to integrate InterviewOrchestrator, vague guardrail, difficulty control,
     and database state updates.
     """
     # 1. Transcribe & run VAD
-    transcript = await transcribe_audio(audio)
+    if typed_transcript:
+        transcript = typed_transcript
+    else:
+        transcript = await transcribe_audio(audio)
 
     # 2. Fetch Session
     session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
