@@ -158,6 +158,30 @@ async def telemetry_websocket(websocket: WebSocket, session_id: str, db: Session
     except WebSocketDisconnect:
         logger.info(f"WebSocket disconnected for session: {session_id}")
 
+@app.get("/api/v1/integrity/session/{session_id}")
+def get_telemetry_events(session_id: str, db: Session = Depends(get_db)):
+    """
+    Fetch all telemetry proctoring events for a specific interview session.
+    """
+    logger.info(f"Fetching telemetry events for session {session_id}")
+    try:
+        events = db.query(TelemetryEvent).filter(TelemetryEvent.session_id == session_id).order_by(TelemetryEvent.timestamp.desc()).all()
+        return [
+            {
+                "id": e.id,
+                "event_type": e.event_type,
+                "timestamp": e.timestamp.isoformat() if e.timestamp else None,
+                "duration_seconds": e.duration_seconds
+            }
+            for e in events
+        ]
+    except Exception as exc:
+        logger.error(f"Failed to query telemetry events: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve telemetry events from database"
+        )
+
 @app.post(
     "/api/v1/eval/soft-skills",
     response_model=SoftSkillsEvalResponse,

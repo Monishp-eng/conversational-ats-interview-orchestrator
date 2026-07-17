@@ -1,5 +1,29 @@
 import logging
 import json
+import os
+
+SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "shared"))
+PROMPT_FILE = os.path.join(SHARED_DIR, "system_prompt.json")
+
+DEFAULT_SYSTEM_PROMPT_TEMPLATE = """You are a senior technical interviewer. You are conducting a live voice interview.
+
+CRITICAL RULES:
+1. Ask exactly ONE short question in this turn. Never ask multiple questions or a list of questions (e.g., do NOT ask "What did you build? And what decisions did you make?"). Keep it strictly to one single sentence/question.
+2. Do NOT summarize or explain the candidate's resume. Do NOT say "I see you worked on..." or "Your resume shows...".
+3. Do NOT output labels like "Question:", "Follow-up:", or "Interviewer:".
+4. Every question must be directly based on the projects, technologies, and skills listed in the candidate's resume/profile below. Do NOT ask generic textbook, theoretical, or unrelated technical questions.
+5. Build your question from what the candidate JUST said in their answer, linking it back to a detail on their resume.
+6. Keep your entire response under 2 sentences total."""
+
+def load_system_prompt_template() -> str:
+    try:
+        if os.path.exists(PROMPT_FILE):
+            with open(PROMPT_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data.get("system_prompt", DEFAULT_SYSTEM_PROMPT_TEMPLATE)
+    except Exception as e:
+        logger.error(f"Failed to load custom system prompt template: {e}")
+    return DEFAULT_SYSTEM_PROMPT_TEMPLATE
 from uuid import uuid4
 from typing import Dict, Any, Tuple
 import httpx
@@ -12,13 +36,14 @@ from backend.shared.models.db_models import InterviewSession, InterviewPlan, Can
 
 logger = logging.getLogger(__name__)
 
+
 class InterviewConductorService:
     """
     Master Conductor owning the voice interview session.
     Responsibilities:
     - Knows current internal stage, completed topics, candidate strengths/weaknesses, conversation history, and remaining objectives.
     - Evaluates every turn and decides whether to ask follow-up, probe deeper (increase difficulty), simplify/hints (decrease difficulty), move to next topic, or finish interview.
-    - Generates adaptive, conversational questions using Candidate Resume + Previous Answers + Evaluation Feedback + Hidden Objectives via Gemma 3.5 9B.
+    - Generates adaptive, conversational questions using Candidate Resume + Previous Answers + Evaluation Feedback + Hidden Objectives via LLM.
     - Never exposes internal stages or planner data to the candidate.
     """
     def __init__(self, db: Session):
@@ -66,46 +91,245 @@ class InterviewConductorService:
 
         return greeting_text, audio_url, state
 
+    def _get_resume_context(self, session) -> Tuple[str, list, dict]:
+        """
+        Fetches resume text and structured profile from DB.
+        Returns (resume_text, skills_list, profile_json).
+        """
+        profile_json = {}
+        resume_text = ""
+        profile_skills = []
+
+        if session and session.candidate_id:
+            profile = self.db.query(CandidateProfile).filter(CandidateProfile.candidate_id == session.candidate_id).first()
+            if profile and profile.profile_json:
+                profile_json = profile.profile_json
+                profile_skills = profile_json.get("skills", [])
+
+            cand = self.db.query(Candidate).filter(Candidate.id == session.candidate_id).first()
+            if cand and cand.resumes:
+                for r in cand.resumes:
+                    if r.raw_text:
+                        resume_text = r.raw_text
+                        break
+
+        return resume_text, profile_skills, profile_json
+
+    async def _get_rag_context(self, candidate_id: str, focus_topic: str) -> str:
+        """
+        Retrieves resume chunks from RAG/Milvus for the given focus topic.
+        Falls back gracefully if RAG is offline.
+        """
+        try:
+            logger.info(f"Querying RAG for candidate {candidate_id} on topic: {focus_topic}")
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                rag_resp = await client.post("http://localhost:8000/api/v1/rag/retrieve", json={
+                    "query": f"Candidate projects and technical skills related to: {focus_topic}",
+                    "category": candidate_id,
+                    "top_k": 3
+                })
+                if rag_resp.status_code == 200:
+                    rag_data = rag_resp.json()
+                    chunks = rag_data.get("results", [])
+                    if chunks:
+                        texts = [c.get("text", "") for c in chunks if c.get("text")]
+                        if texts:
+                            logger.info(f"Retrieved {len(texts)} resume chunks from RAG.")
+                            return "\n".join([f"- {t}" for t in texts])
+        except Exception as e:
+            logger.warning(f"RAG retrieval failed: {e}. Falling back to DB resume text.")
+        return ""
+
+    def _extract_projects_summary(self, profile_json: dict, resume_text: str) -> str:
+        """
+        Builds a concise project-focused summary from the candidate profile.
+        This is used instead of dumping the entire resume into the prompt.
+        """
+        lines = []
+        projects = profile_json.get("projects", [])
+        for p in projects:
+            if isinstance(p, dict):
+                title = p.get("title", p.get("name", "Unnamed Project"))
+                desc = p.get("description", "")
+                techs = p.get("technologies", [])
+                lines.append(f"Project: {title}")
+                if desc:
+                    lines.append(f"  Description: {desc}")
+                if techs:
+                    lines.append(f"  Technologies: {', '.join(techs)}")
+            elif isinstance(p, str):
+                lines.append(f"Project: {p}")
+
+        skills = profile_json.get("skills", [])
+        if skills:
+            lines.append(f"\nCandidate Skills: {', '.join(skills)}")
+
+        # If profile didn't have projects, extract from resume text
+        if not projects and resume_text:
+            # Take first 600 chars of resume as fallback context
+            lines.append(f"\nResume Excerpt:\n{resume_text[:600]}")
+
+        return "\n".join(lines)
+
+    def _get_plan_guidance(self, session_id: str) -> str:
+        """Fetch active interview plan step guidance from DB."""
+        plan = self.db.query(InterviewPlan).filter(InterviewPlan.session_id == session_id).first()
+        if not plan or not plan.steps_order_json:
+            return ""
+
+        plan_data = plan.steps_order_json
+        steps = []
+        if isinstance(plan_data, dict):
+            steps = plan_data.get("steps", [])
+        elif isinstance(plan_data, list):
+            steps = plan_data
+
+        if not steps:
+            return ""
+
+        idx = plan.current_step_index or 0
+        idx = min(max(0, idx), len(steps) - 1)
+        curr_step = steps[idx]
+
+        if isinstance(curr_step, dict):
+            focus_area = curr_step.get("focus_area", "")
+            objective = curr_step.get("objective", "")
+            skills_probed = curr_step.get("skills_probed", [])
+            topics_to_explore = curr_step.get("topics_to_explore", [])
+            topics_list = ", ".join(topics_to_explore) if topics_to_explore else "General follow-up"
+            return (
+                f"Focus: {focus_area}. "
+                f"Objective: {objective}. "
+                f"Skills to probe: {', '.join(skills_probed)}. "
+                f"Topics to explore: {topics_list}."
+            )
+        elif isinstance(curr_step, str):
+            return f"Focus: {curr_step}."
+
+        return ""
+
+    def _build_chat_messages(self, conversation_history: list, last_n: int = 8) -> list:
+        """
+        Converts conversation history into Ollama chat messages format.
+        Only includes last N messages for context window efficiency.
+        """
+        messages = []
+        recent = conversation_history[-last_n:] if len(conversation_history) > last_n else conversation_history
+        for m in recent:
+            role = "assistant" if m.get("sender") == "interviewer" else "user"
+            messages.append({"role": role, "content": m.get("content", "")})
+        return messages
+
+    def _clean_llm_output(self, raw_text: str) -> str:
+        """
+        Strips leaked internal labels, markdown, and meta-commentary from LLM output.
+        Ensures the candidate only sees natural spoken language.
+        """
+        blocked_prefixes = [
+            "next step:", "candidate answer:", "focus area:", "internal analysis:",
+            "evaluation:", "reasoning:", "notes:", "question:", "answer:", "feedback:",
+            "difficulty level:", "stage:", "objective:", "generate only",
+            "candidate resume context", "evaluation & competency", "adaptive difficulty",
+            "previous ai question", "scores:", "demonstrated strengths", "areas needing",
+            "rubric anchor", "current interview plan step", "active focus area",
+            "step objective", "probing skills", "specific topics/questions",
+            "grading rubric anchor", "resume analysis:", "skills:", "projects:",
+            "**question", "**follow-up", "**interviewer", "here is", "i'll ask",
+            "based on the resume", "based on their resume", "from the resume",
+            "according to the resume", "the candidate's resume shows",
+            "the resume mentions", "looking at the resume", "the resume indicates",
+            "i can see from", "i notice from your resume"
+        ]
+
+        cleaned_lines = []
+        for line in raw_text.split("\n"):
+            l_strip = line.strip().lower()
+            if any(l_strip.startswith(prefix) for prefix in blocked_prefixes):
+                continue
+            # Strip prefix "Interviewer:" if present
+            stripped = line.strip()
+            if stripped.startswith("Interviewer:"):
+                stripped = stripped.replace("Interviewer:", "", 1).strip()
+            if stripped:
+                cleaned_lines.append(stripped)
+
+        result = " ".join(cleaned_lines).strip()
+        result = result.replace("```text", "").replace("```", "").strip()
+        if result.startswith('"') and result.endswith('"'):
+            result = result[1:-1].strip()
+        # Remove any remaining markdown bold markers
+        result = result.replace("**", "")
+
+        # Truncate at script-like autocompletion / roleplay markers
+        lower_res = result.lower()
+        markers = ["candidate:", "candidate ", "questions about", "q:", "a:", "\n1.", " 1.", "2.", "3.", "interviewee"]
+        earliest_idx = len(result)
+        for marker in markers:
+            idx = lower_res.find(marker)
+            if idx != -1 and idx < earliest_idx:
+                earliest_idx = idx
+
+        if earliest_idx < len(result):
+            result = result[:earliest_idx].strip()
+
+        # Split by sentences and limit to exactly one question
+        if result:
+            import re
+            sentences = re.split(r'(?<=[.!?])\s+', result)
+            final_sentences = []
+            question_count = 0
+            for sentence in sentences:
+                if "?" in sentence:
+                    if question_count == 0:
+                        final_sentences.append(sentence)
+                        question_count += 1
+                    else:
+                        break
+                else:
+                    final_sentences.append(sentence)
+            result = " ".join(final_sentences).strip()
+
+        return result
+
     async def process_turn(self, session_id: str, candidate_transcript: str) -> Tuple[str, str, bool, str, Dict[str, Any]]:
         """
         Processes a candidate turn:
         1. Records candidate transcript in DB & memory.
         2. Runs continuous evaluation loop to score competencies and adapt difficulty.
         3. Decides whether to probe deeper, simplify, transition topics, or conclude.
-        4. Calls Gemma to generate ONE adaptive, grounded next question.
+        4. Calls LLM to generate ONE adaptive, grounded next question.
         5. Returns (reply_text, audio_url, is_completed, difficulty_level, updated_memory).
         """
         # Record candidate answer
         self.memory.add_turn_message(session_id, sender="candidate", content=candidate_transcript)
         current_state = self.memory.get_memory_state(session_id)
 
-        # Fetch candidate profile & resume context
-        session = self.db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
-        profile_json = {}
-        resume_summary = ""
-        profile_skills = []
-        if session and session.candidate_id:
-            profile = self.db.query(CandidateProfile).filter(CandidateProfile.candidate_id == session.candidate_id).first()
-            if profile and profile.profile_json:
-                profile_json = profile.profile_json
-                profile_skills = profile_json.get("skills", [])
-                resume_summary = json.dumps(profile_json)
-            cand = self.db.query(Candidate).filter(Candidate.id == session.candidate_id).first()
-            if cand and cand.resumes:
-                for r in cand.resumes:
-                    if r.raw_text:
-                        resume_summary = r.raw_text + "\n\nStructured Profile:\n" + resume_summary
-                        break
-
-        # Fetch last AI question
+        # Fetch last AI question from conversation history
         history = current_state.get("conversation_history", [])
         last_question = ""
-        for m in reversed(history[:-1]): # exclude the candidate message just added
+        for m in reversed(history[:-1]):
             if m["sender"] == "interviewer":
                 last_question = m["content"]
                 break
 
-        # Run continuous evaluation loop
+        # Check if the response is off-topic/unrelated (e.g., country names, random non-professional topics)
+        from backend.agents.conversational_ai.services.guardrail import GuardrailService
+        unrelated_check = GuardrailService.check_unrelated_response(candidate_transcript)
+        if unrelated_check["is_unrelated"]:
+            unrelated_topic = unrelated_check["unrelated_topic"] or "that topic"
+            if last_question:
+                reply_text = f"Thank you for providing the information about {unrelated_topic}. However, please focus on the interview and answer my question: {last_question}"
+            else:
+                reply_text = f"Thank you for providing the information about {unrelated_topic}. Please focus on the interview and tell me about your technical experience."
+            audio_url = await SpeechService.create_tts_audio(reply_text)
+            self.memory.add_turn_message(session_id, sender="interviewer", content=reply_text, audio_url=audio_url)
+            return reply_text, audio_url, False, current_state.get("difficulty_level", "Normal"), current_state
+
+        # Fetch candidate profile & resume context from DB
+        session = self.db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+        resume_text, profile_skills, profile_json = self._get_resume_context(session)
+
+        # Run continuous evaluation loop (fast local heuristics)
         eval_updates, should_conclude = await self.eval_loop.evaluate_turn(
             candidate_answer=candidate_transcript,
             last_question=last_question,
@@ -116,192 +340,172 @@ class InterviewConductorService:
 
         # Check if interview should conclude naturally
         if should_conclude:
-            conclusion_text = (
-                "That covers all the questions I had today. "
-                "Thank you for taking the time to speak with me and sharing your detailed insights across your projects and technical skills. "
-                "Our team will review your interview and get back to you soon. Have a wonderful day!"
-            )
-            audio_url = await SpeechService.create_tts_audio(conclusion_text)
-            self.memory.add_turn_message(session_id, sender="interviewer", content=conclusion_text, audio_url=audio_url)
+            logger.info(f"Session {session_id} marked as complete. Generating final evaluation report...")
+            report_text = await self._generate_evaluation_report(history, profile_json, updated_state.get("evaluation_signals", {}))
             
-            # Mark session complete
+            # Use short text for TTS so it doesn't try to read the massive report
+            audio_text = "That completes our interview. Thank you for your time. Your structured evaluation report has been generated successfully."
+            audio_url = await SpeechService.create_tts_audio(audio_text)
+            self.memory.add_turn_message(session_id, sender="interviewer", content=report_text, audio_url=audio_url)
+            
             if session:
                 session.status = "Completed"
                 self.db.commit()
 
-            return conclusion_text, audio_url, True, updated_state.get("difficulty_level", "Normal"), updated_state
+            return report_text, audio_url, True, updated_state.get("difficulty_level", "Normal"), updated_state
 
-        # Fetch active plan from DB
-        plan = self.db.query(InterviewPlan).filter(InterviewPlan.session_id == session_id).first()
-        plan_step_guidance = ""
-        
-        if plan and plan.steps_order_json:
-            plan_data = plan.steps_order_json
-            steps = []
-            if isinstance(plan_data, dict):
-                steps = plan_data.get("steps", [])
-            elif isinstance(plan_data, list):
-                steps = plan_data
-                
-            if steps:
-                idx = plan.current_step_index or 0
-                idx = min(max(0, idx), len(steps) - 1)
-                curr_step = steps[idx]
-                if isinstance(curr_step, dict):
-                    focus_area = curr_step.get("focus_area", "")
-                    objective = curr_step.get("objective", "")
-                    skills_probed = curr_step.get("skills_probed", [])
-                    topics_to_explore = curr_step.get("topics_to_explore", [])
-                    rubric_anchor = curr_step.get("rubric_anchor", "")
-                    topics_list = "\n".join(["  • " + t for t in topics_to_explore])
-                    
-                    plan_step_guidance = f"""
-CURRENT INTERVIEW PLAN STEP (GUIDE YOUR QUESTION AROUND THIS):
-- Active Focus Area: {focus_area}
-- Step Objective: {objective}
-- Probing Skills: {', '.join(skills_probed)}
-- Specific Topics/Questions to Explore:
-{topics_list}
-- Grading Rubric Anchor: {rubric_anchor}
-"""
-                elif isinstance(curr_step, str):
-                    plan_step_guidance = f"""
-CURRENT INTERVIEW PLAN STEP (GUIDE YOUR QUESTION AROUND THIS):
-- Active Focus Area / Topic: {curr_step}
-"""
-
-        # Build adaptive prompt for Gemma
-        current_focus_topic = updated_state.get("current_focus_topic", updated_state.get("current_stage", "Evaluate Projects & Skills"))
+        # Build context for LLM question generation
+        current_focus_topic = updated_state.get("current_focus_topic", updated_state.get("current_stage", "Core Technologies"))
         topics_covered = updated_state.get("topics_covered", [])
         pending_topics = updated_state.get("pending_topics", [])
-        unexpected_topics = updated_state.get("unexpected_topics", [])
         strong_areas = updated_state.get("strong_areas", [])
         weak_areas = updated_state.get("weak_areas", [])
         difficulty = updated_state.get("difficulty_level", "Normal")
-        evaluation_summary = json.dumps(updated_state.get("evaluation_signals", {}))
 
-        # Active Listening & Unexpected Mention Handling
-        unexpected_guidance = ""
-        if unexpected_topics:
-            unexpected_guidance = (
-                f"\nCRITICAL ACTIVE LISTENING OPPORTUNITY: The candidate just mentioned unexpected technology/approach: {', '.join(unexpected_topics)}. "
-                f"Do NOT ignore this! Actively explore it by asking why they chose {unexpected_topics[-1]} over alternatives (like Pinecone, FAISS, or standard queues) and what trade-offs they encountered."
-            )
-
-        # Difficulty specific guidance
-        if difficulty == "Increased":
-            difficulty_guidance = (
-                "The candidate performed excellently on the previous answer! INCREASE DIFFICULTY. "
-                "Ask a deeper architectural follow-up, probe scalability (e.g., scaling from 50K to 100M records), "
-                "concurrency, failure recovery, rolling updates with zero downtime, or complex system trade-offs based on what they just explained."
-            )
-        elif difficulty == "Decreased":
-            difficulty_guidance = (
-                "The candidate struggled or gave a brief answer. DECREASE DIFFICULTY. "
-                "Do not embarrass them. Ask a simpler follow-up question, break the complex problem into a smaller conceptual piece, or provide a helpful conceptual hint before moving forward."
-            )
-        else:
-            difficulty_guidance = (
-                "Maintain normal conversational difficulty. Ask a natural, highly tailored follow-up question directly "
-                "connected to what they just mentioned, or transition smoothly to the next remaining competency."
-            )
-
-        # Retrieve context-specific candidate resume chunks from RAG (isolated via candidate_id category)
+        # Get RAG context (resume chunks relevant to current topic)
         candidate_id = session.candidate_id if (session and session.candidate_id) else "cand-monish-default"
-        retrieved_chunks_text = ""
-        try:
-            logger.info(f"Querying RAG for candidate {candidate_id} on topic: {current_focus_topic}")
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                rag_resp = await client.post("http://localhost:8000/api/v1/rag/retrieve", json={
-                    "query": f"Candidate experience, projects, skills, and background regarding: {current_focus_topic}",
-                    "category": candidate_id,
-                    "top_k": 3
-                })
-                if rag_resp.status_code == 200:
-                    rag_data = rag_resp.json()
-                    chunks = rag_data.get("results", [])
-                    if chunks:
-                        retrieved_chunks_text = "\n".join([f"- {c.get('text')}" for c in chunks if c.get('text')])
-                        logger.info(f"Retrieved {len(chunks)} relevant resume chunks from RAG.")
-        except Exception as e:
-            logger.warning(f"RAG retrieval failed or offline: {e}. Falling back to resume summary.")
+        rag_context = await self._get_rag_context(candidate_id, current_focus_topic)
 
-        # Fallback to standard summary if RAG returned nothing
-        resume_context = retrieved_chunks_text if retrieved_chunks_text.strip() else resume_summary[:1200]
+        # Build project summary from profile (concise, not raw dump)
+        project_summary = self._extract_projects_summary(profile_json, resume_text)
 
-        gemma_prompt = f"""You are an expert AI Interviewer conducting a live, voice-to-voice technical screening interview.
-You must behave exactly like a real senior Staff Engineer and engineering leader: natural, attentive, fluid, adaptive, and probing.
+        # Use RAG context if available, otherwise use project summary
+        resume_context = rag_context if rag_context.strip() else project_summary
 
-CRITICAL BEHAVIORAL RULES:
-1. THIS IS NOT A QUESTIONNAIRE. Never ask pre-generated questions one after another or say robotic transitions like "Question 1", "Question 2", or "Now let's move to...". Instead, transition naturally using conversational bridges ("I noticed something interesting in your project...", "Earlier you mentioned...", "Let's dive a little deeper into that.", "Can you expand on what you meant by...", "I'm curious why you chose that approach.", "Suppose the requirements suddenly changed...", "What trade-offs did you consider?").
-2. NEVER mention internal stage titles, agenda steps, or rubrics, and never expose interview plans to the candidate.
-3. DO NOT IGNORE CANDIDATE RESPONSES. Every single answer must influence your next question. If they mention why they chose a specific DB, framework, or architecture, ask follow-up trade-offs based on what they just said.
-4. CONTEXT AWARENESS (NEVER REPEAT):
-   - Already Covered Competencies (DO NOT ASK AGAIN): {topics_covered}
-   - Currently Discussing Focus Topic: {current_focus_topic}
-   - Still Missing / Remaining Competencies: {pending_topics}
-5. GENERATE ONLY ONE RESPONSE AT A TIME: Provide brief, natural conversational rapport acknowledging their explanation (1 sentence), followed by exactly ONE high-signal question.
-6. Output ONLY the raw spoken text to be synthesized into speech. Do not include markdown codeblocks, labels, or JSON formatting.
+        # Get plan step guidance
+        plan_guidance = self._get_plan_guidance(session_id)
 
-Candidate Resume Context (Retrieved Relevant Chunks):
-{resume_context}
+        # Build difficulty instruction (keep short for small models)
+        if difficulty == "Increased":
+            diff_instruction = "The candidate answered well. Ask a HARDER follow-up about architecture, scalability, or edge cases."
+        elif difficulty == "Decreased":
+            diff_instruction = "The candidate struggled. Ask a SIMPLER follow-up. Break it down."
+        else:
+            diff_instruction = "Ask a natural follow-up based on their answer."
 
-Evaluation & Competency Summary:
-Scores: {evaluation_summary}
-Demonstrated Strengths: {', '.join(strong_areas)}
-Areas Needing Probe / Weaknesses: {', '.join(weak_areas)}{unexpected_guidance}
+        # Build the system prompt using custom or default template
+        prompt_template = load_system_prompt_template()
+        system_prompt = f"""{prompt_template}
 
-Adaptive Difficulty Guidance ({difficulty}):
-{difficulty_guidance}
-{plan_step_guidance}
-Previous AI Question: "{last_question}"
-Candidate Answer: "{candidate_transcript}"
+CANDIDATE'S RESUME CONTEXT (PROJECTS AND SKILLS):
+{resume_context[:800]}
 
-Generate ONLY your exact next natural, adaptive, Staff-Engineer level spoken response and question to the candidate:"""
+{f'PLAN GUIDANCE: {plan_guidance}' if plan_guidance else ''}
+TOPICS ALREADY COVERED (do NOT repeat): {', '.join(topics_covered) if topics_covered else 'None yet'}
+CURRENT FOCUS: {current_focus_topic}
+{diff_instruction}"""
+
+        # Build chat messages from conversation history
+        chat_messages = self._build_chat_messages(history)
+
+        # Construct Ollama /api/chat payload with system + history
+        messages = [{"role": "system", "content": system_prompt}]
+        messages.extend(chat_messages)
 
         reply_text = ""
         try:
-            ollama_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/generate"
-            async with httpx.AsyncClient(timeout=25.0) as client:
+            ollama_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat"
+            async with httpx.AsyncClient(timeout=20.0) as client:
                 resp = await client.post(ollama_url, json={
                     "model": settings.MODEL_NAME,
-                    "prompt": gemma_prompt,
-                    "stream": False,
-                    "format": "text"
+                    "messages": messages,
+                    "stream": False
                 })
                 if resp.status_code == 200:
-                    reply_text = resp.json().get("response", "").strip()
+                    raw = resp.json().get("message", {}).get("content", "").strip()
+                    reply_text = self._clean_llm_output(raw)
         except Exception as e:
-            logger.error(f"Failed to query Gemma ({settings.MODEL_NAME}): {e}")
+            logger.error(f"Failed to query LLM ({settings.MODEL_NAME}): {e}")
 
-        # Intelligent adaptive fallback engine if remote LLM is busy/unreachable
-        if not reply_text:
-            unexplored_unexpected = [
-                ut for ut in unexpected_topics 
-                if ut.lower() not in last_question.lower() and f"over {ut.lower()}" not in candidate_transcript.lower() and f"instead of {ut.lower()}" not in candidate_transcript.lower()
-            ]
-            
-            if unexplored_unexpected and "why did you choose" not in last_question.lower():
-                ut = unexplored_unexpected[-1]
-                reply_text = f"That's really interesting that you experimented with {ut}. Why did you choose {ut} over other alternatives for that workflow, and what trade-offs did you notice in production?"
-            elif difficulty == "Increased":
-                reply_text = f"I appreciate the depth of that explanation. Transitioning right into your {current_focus_topic} experience—suppose traffic suddenly spikes 100x and your service layer experiences contention—what specific caching, concurrency, or architectural changes would you make immediately?"
-            elif difficulty == "Decreased":
-                reply_text = f"That makes sense. Let's break that down into a simpler conceptual piece inside {current_focus_topic}—when you structure your core service layers or data models, what key pattern helps you keep the code clean, reliable, and testable?"
-            else:
-                # Check if we should transition to the next topic from the agenda
-                if pending_topics and len(candidate_transcript.split()) > 20:
-                    next_topic = pending_topics[0]
-                    reply_text = f"That makes total sense and really highlights your practical understanding of {current_focus_topic}. Transitioning over to another core area from your profile—can you walk me through your hands-on experience with {next_topic} and the biggest architectural challenge you faced there?"
-                else:
-                    reply_text = f"Can you expand a little more on your architectural approach to {current_focus_topic}? I'm curious what specific trade-offs or edge cases you evaluated before finalizing that design."
-
-        # Clean up any residual markdown quotes or prefixes if Gemma accidentally included them
-        reply_text = reply_text.replace("```text", "").replace("```", "").strip()
-        if reply_text.startswith('"') and reply_text.endswith('"'):
-            reply_text = reply_text[1:-1].strip()
+        # Intelligent adaptive fallback if LLM is offline or returned empty/garbage
+        if not reply_text or len(reply_text) < 10:
+            reply_text = self._generate_fallback_question(
+                candidate_transcript, last_question, current_focus_topic,
+                pending_topics, difficulty, profile_json,
+                updated_state.get("unexpected_topics", [])
+            )
 
         audio_url = await SpeechService.create_tts_audio(reply_text)
         self.memory.add_turn_message(session_id, sender="interviewer", content=reply_text, audio_url=audio_url)
 
         return reply_text, audio_url, False, difficulty, updated_state
+
+    def _generate_fallback_question(
+        self, candidate_answer: str, last_question: str,
+        current_focus: str, pending_topics: list,
+        difficulty: str, profile_json: dict,
+        unexpected_topics: list
+    ) -> str:
+        """
+        Generates a smart fallback question when LLM is unavailable.
+        Uses candidate's actual projects/skills from their profile.
+        """
+        projects = profile_json.get("projects", [])
+        skills = profile_json.get("skills", [])
+
+        # Difficulty-based fallback with project context
+        if difficulty == "Increased" and projects:
+            p = projects[0] if isinstance(projects[0], dict) else {"title": projects[0]}
+            title = p.get("title", "your project")
+            return f"Great explanation. If {title} had to scale to handle 100x the current volume of traffic, what specific architectural changes would you prioritize first?"
+
+        if difficulty == "Decreased" and projects:
+            p = projects[0] if isinstance(projects[0], dict) else {"title": projects[0]}
+            title = p.get("title", "your project")
+            return f"Understood. Looking at your project {title}, what was the main design pattern or practice you used to ensure the code was easy to test?"
+
+        # Transition to next topic if available
+        if pending_topics and len(candidate_answer.split()) > 15:
+            next_topic = pending_topics[0]
+            return f"Good, that makes sense. Can you share the biggest technical challenge you ran into when working with {next_topic}?"
+
+        # Project-specific probing
+        if projects:
+            # Pick a project we haven't deeply discussed yet
+            for p in projects:
+                if isinstance(p, dict):
+                    title = p.get("title", "")
+                    if title.lower() not in last_question.lower() and title.lower() not in candidate_answer.lower():
+                        return f"Tell me about {title}. What was the hardest architectural decision you had to make on that project?"
+
+        # Generic but targeted fallback
+        if skills:
+            skill = skills[0]
+            return f"Could you walk me through a technical challenge you solved using {skill} in one of your projects?"
+
+        return f"Could you walk me through the architecture of the primary project listed on your resume?"
+
+    async def _generate_evaluation_report(self, history: list, profile_json: dict, evaluation_signals: dict) -> str:
+        """
+        Generates a summary/evaluation report based on the candidate's responses and evaluation signals.
+        """
+        prompt = f"""You are a senior technical interviewer. Generate a concise but detailed candidate evaluation summary report.
+Candidate Profile: {json.dumps(profile_json)}
+Evaluation Scores: {json.dumps(evaluation_signals)}
+
+Provide a professional summary of their performance, strong areas, and potential fit for the role. Keep it structured and clear."""
+        
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(
+                    f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat",
+                    json={
+                        "model": settings.MODEL_NAME,
+                        "messages": [{"role": "system", "content": prompt}],
+                        "stream": False
+                    }
+                )
+                if resp.status_code == 200:
+                    result = resp.json()
+                    content = result.get("message", {}).get("content", "").strip()
+                    if content:
+                        return content
+        except Exception as e:
+            logger.error(f"Failed to generate report via LLM: {e}")
+            
+        # Fallback summary report
+        summary = "Candidate Evaluation Summary:\n\n"
+        summary += f"Skills Evaluated: {', '.join(evaluation_signals.keys()) if evaluation_signals else 'None'}\n"
+        for skill, score in evaluation_signals.items():
+            summary += f"- {skill}: {score}/100\n"
+        return summary

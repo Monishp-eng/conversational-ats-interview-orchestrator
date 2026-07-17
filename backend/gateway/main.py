@@ -6,6 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 import jwt
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+# Load .env into os.environ so os.getenv() picks up values like CORS_ORIGINS
+try:
+    from dotenv import load_dotenv
+    load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+except ImportError:
+    pass
+
 from backend.shared.config import settings
 
 # Configure logging
@@ -15,14 +23,20 @@ logger = logging.getLogger("api_gateway")
 app = FastAPI(title="Unified API Monolith Gateway")
 
 # Enable Cross-Origin Resource Sharing (CORS) for frontend integration
+_cors_origins_raw = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://localhost:3000"
+)
+_cors_origins = [o.strip() for o in _cors_origins_raw.split(",") if o.strip()]
+logger.info(f"CORS allowed origins: {_cors_origins}")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in os.getenv(
-        "CORS_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://localhost:3000"
-    ).split(",") if origin.strip()],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 # ---------------------------------------------------------------------------
@@ -63,6 +77,9 @@ def _is_rate_limited(client_key: str) -> bool:
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
+    # Always let OPTIONS preflight pass through immediately (needed for CORS)
+    if request.method == "OPTIONS":
+        return await call_next(request)
     client_ip = request.client.host if request.client else "unknown"
     if _is_rate_limited(client_ip):
         from fastapi.responses import JSONResponse
@@ -113,6 +130,10 @@ async def jwt_auth_middleware(request: Request, call_next):
         or path.startswith("/api/v1/notify")
         or path in ["/api/v1/resume/candidates", "/api/v1/resume/decision", "/api/v1/resume/screen"]
         or path.startswith("/api/v1/planner")
+        or path.startswith("/static")
+        or path.startswith("/api/v1/interview")
+        or path.startswith("/api/v1/eval")
+        or path.startswith("/api/v1/report")
     ):
         return await call_next(request)
         
@@ -161,6 +182,10 @@ app.include_router(profile_app.router)
 app.include_router(integrity_app.router)
 app.include_router(tech_eval_app.router)
 app.include_router(decision_app.router)
+
+from fastapi.staticfiles import StaticFiles
+static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "agents", "conversational_ai", "static")
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/health")
 async def health():

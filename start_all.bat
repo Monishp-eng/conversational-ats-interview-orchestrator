@@ -3,8 +3,12 @@ echo ===================================================
 echo   Starting ATS Orchestrator Unified Monolith App
 echo ===================================================
 
+:: Fix: Skip TensorFlow (incompatible with numpy 2.x)
+set USE_TF=0
+set TF_CPP_MIN_LOG_LEVEL=3
+
 :: Start local API Gateway Monolith
-start "API Monolith" /B cmd /c "python backend/gateway/main.py"
+start "API Monolith" /B cmd /c "set USE_TF=0 && set TF_CPP_MIN_LOG_LEVEL=3 && python backend/gateway/main.py"
 
 :: Wait 3 seconds for backend to start loading models
 timeout /t 3 /nobreak > nul

@@ -29,9 +29,9 @@ class ContinuousEvaluationLoop:
         """
         turn_count = len([m for m in current_memory.get("conversation_history", []) if m["sender"] == "candidate"])
         
-        # If >= 10 candidate turns and all core competencies are covered, conclude naturally
-        if turn_count >= 10:
-            logger.info("Maximum interview turns reached (10). Concluding session naturally.")
+        # If >= 6 candidate turns, conclude naturally to keep the interview to exactly 5-6 questions overall
+        if turn_count >= 6:
+            logger.info("Maximum interview turns reached (6). Concluding session naturally.")
             return {}, True
 
         current_focus = current_memory.get("current_focus_topic", current_memory.get("current_stage", "Core Technologies"))
@@ -40,7 +40,7 @@ class ContinuousEvaluationLoop:
 
         # Fast heuristic / LLM evaluation of answer quality & unexpected mentions
         prompt = f"""You are an expert technical interviewer evaluating a candidate's answer during a live voice screening.
-Assess the candidate's response against the last question, identify any unexpected technologies mentioned, update competency signals, and determine if the current topic is complete.
+Assess the candidate's response against the last question, update competency signals, and determine if the current topic is complete.
 
 Last AI Question: "{last_question}"
 Candidate Answer: "{candidate_answer}"
@@ -54,7 +54,6 @@ Output ONLY a JSON object matching this exact structure:
   "score_updates": {{"Skill or Competency Name": 85.0}},
   "strong_areas_added": ["list of demonstrated strong skills"],
   "weak_areas_added": ["list of struggling skills if any"],
-  "unexpected_topics_mentioned": ["any unexpected tool or solution candidate mentioned like Qdrant, Redis Streams, etc."],
   "difficulty_level": "Increased" | "Normal" | "Decreased",
   "topic_completed": "Exact name of topic if fully evaluated and ready to transition, else null",
   "ready_to_conclude": false
@@ -63,53 +62,13 @@ Output ONLY a JSON object matching this exact structure:
 Rules:
 - If the candidate gives a detailed, architecturally sound explanation (e.g. trade-offs, scaling, failure handling), set difficulty_level to "Increased" (probe architecture/scaling next) and add to strong_areas.
 - If the candidate struggles, says they don't know, or gives a very brief answer, set difficulty_level to "Decreased" (ask simpler hint/question next) and add to weak_areas.
-- If the candidate mentions an unexpected technology or approach not directly asked, include it in unexpected_topics_mentioned so the interviewer can explore it next.
 - If the current topic has been deeply explored across 2+ turns, return topic_completed as "{current_focus}".
 - If all core competencies and projects from pending_topics are evaluated, set ready_to_conclude to true.
 Respond ONLY with the JSON object.
 """
 
-        try:
-            ollama_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/generate"
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                resp = await client.post(ollama_url, json={
-                    "model": settings.MODEL_NAME,
-                    "prompt": prompt,
-                    "stream": False,
-                    "format": "json"
-                })
-                if resp.status_code == 200:
-                    res_json = resp.json()
-                    raw_text = res_json.get("response", "").strip()
-                    if not raw_text and res_json.get("thinking"):
-                        raw_text = res_json.get("thinking", "").strip()
-
-                    # Strip markdown code fences if present
-                    if raw_text.startswith("```"):
-                        lines = raw_text.split("\n")
-                        if lines[0].startswith("```"):
-                            lines = lines[1:]
-                        if lines and lines[-1].strip().startswith("```"):
-                            lines = lines[:-1]
-                        raw_text = "\n".join(lines).strip()
-
-                    data = json.loads(raw_text or "{}")
-                    
-                    updates = {
-                        "evaluation_signals": data.get("score_updates", {}),
-                        "strong_areas": data.get("strong_areas_added", []),
-                        "weak_areas": data.get("weak_areas_added", []),
-                        "unexpected_topics": data.get("unexpected_topics_mentioned", []),
-                        "difficulty_level": data.get("difficulty_level", "Normal")
-                    }
-                    if data.get("topic_completed"):
-                        updates["topic_completed"] = data["topic_completed"]
-                        updates["topics_covered"] = [data["topic_completed"]]
-
-                    should_conclude = data.get("ready_to_conclude", False) or (turn_count >= 9 and len(pending_topics) == 0)
-                    return updates, should_conclude
-        except Exception as e:
-            logger.warning(f"Remote evaluation loop check failed or timed out: {e}. Using intelligent local heuristics.")
+        # Run fast intelligent local heuristics directly to maximize dialogue performance
+        pass
 
         # Local intelligent fallback heuristic evaluation if LLM times out
         updates = {}
@@ -148,5 +107,5 @@ Respond ONLY with the JSON object.
             updates["topic_completed"] = current_focus
             updates["topics_covered"] = [current_focus]
 
-        should_conclude = (turn_count >= 8 and len(pending_topics) <= 1)
+        should_conclude = (turn_count >= 6)
         return updates, should_conclude

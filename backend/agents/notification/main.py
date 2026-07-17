@@ -93,16 +93,11 @@ def render_email_html(template_name: str, template_data: Dict[str, Any]) -> str:
 
 def send_email_background(log_id: str, recipient: str, subject: str, html_content: str, db_url: str):
     """
-    Helper executed as a BackgroundTask to send SMTP/Resend emails and update PostgreSQL status.
+    Helper executed as a BackgroundTask to send SMTP/Resend emails and update database status.
     Uses its own DB session to avoid session sharing issues in background threads.
     """
-    from sqlalchemy import create_engine
-    from sqlalchemy.orm import sessionmaker
-    
-    # Initialize background DB session using unmasked settings.DATABASE_URL
-    bg_engine = create_engine(settings.DATABASE_URL)
-    BgSession = sessionmaker(bind=bg_engine)
-    session = BgSession()
+    from backend.shared.database.connection import SessionLocal
+    session = SessionLocal()
     
     email_log = session.query(EmailLog).filter(EmailLog.id == log_id).first()
     if not email_log:

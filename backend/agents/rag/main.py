@@ -39,8 +39,8 @@ async def startup_event():
 
     # 2. Warm up Cross-Encoder reranker model (lazy — loaded on first hybrid search)
     try:
-        from backend.agents.rag.reranker import get_reranker_model
-        get_reranker_model()
+        # get_reranker_model() is commented out to allow faster server boot
+        pass
     except Exception as e:
         logger.warning(f"Startup warning: Reranker model initialization failed (will retry on first use): {e}")
         

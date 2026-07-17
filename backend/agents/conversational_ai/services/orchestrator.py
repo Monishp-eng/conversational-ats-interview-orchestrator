@@ -30,21 +30,24 @@ class InterviewOrchestrator:
     Coordinates the dialogue, updates state, adjusts difficulty, and checks guardrails.
     """
 
-    SYSTEM_INTERVIEWER_PROMPT = """You are a senior, professional technical HR interviewer conducting a friendly and conversational job interview.
-Your task is to generate a single, highly engaging, and natural technical question.
+    SYSTEM_INTERVIEWER_PROMPT = """You are a senior technical interviewer conducting a live voice interview.
 
-Requirements:
-- Target Skill: {skill}
-- Difficulty Level: {difficulty}/5 (1: basic, 3: intermediate, 5: expert/senior)
-- Candidate's Project from Resume:
-  * Title: {project_title}
-  * Description: {project_description}
+STRICT RULES:
+1. Ask EXACTLY ONE short question. Never ask multiple questions.
+2. NEVER summarize, explain, or describe the candidate's resume or projects. Do NOT say "I see you worked on...", "Your resume shows...", "Based on your experience...", or "According to your profile...".
+3. Do NOT output labels like "Question:", "Follow-up:", or "Interviewer:".
+4. Ask about SPECIFIC architecture decisions, trade-offs, debugging strategies, or technical challenges from their projects.
+5. Build your question from the candidate's LAST answer. React to what they said.
+6. Keep your total response under 3 sentences.
 
-Instructions:
-1. Act exactly like a real-life human interviewer. Do NOT say "Based on your project..." or "According to your resume...". Instead, frame it naturally: "Looking at your work on [Project Title], you mentioned [doing action]. How did you use {skill} to solve [problem]?" or "For your [Project Title] project, how did you handle [specific task] using {skill}?"
-2. Keep the question concise, highly conversational, and direct (1-2 sentences max).
-3. Do not include introductory boilerplate, multiple-choice options, or explanations. Ask EXACTLY one question.
-"""
+Target Skill: {skill}
+Difficulty: {difficulty}/5
+
+Candidate's Project:
+- Title: {project_title}
+- Tech: {project_description}
+
+Ask ONE focused technical question about this project. Do NOT explain the project back to them."""
 
     @classmethod
     def initialize_session(cls, session_id: str, candidate_id: str, candidate_profile: dict = None) -> InterviewState:
@@ -97,18 +100,23 @@ Instructions:
                 target_project = p
                 break
                 
-        user_content = cls.SYSTEM_INTERVIEWER_PROMPT.format(
+        system_content = cls.SYSTEM_INTERVIEWER_PROMPT.format(
             skill=target_skill,
             difficulty=state.current_difficulty,
             project_title=target_project.get("title", ""),
             project_description=target_project.get("description", "")
         )
         
+        # Build chat history dynamically to feed context to Ollama
+        messages = [{"role": "system", "content": system_content}]
+        for turn in state.chat_history:
+            # We map interviewer to assistant and candidate to user
+            role = "assistant" if turn.speaker == "interviewer" else "user"
+            messages.append({"role": role, "content": turn.text})
+            
         ollama_payload = {
             "model": settings.MODEL_NAME,
-            "messages": [
-                {"role": "user", "content": user_content}
-            ],
+            "messages": messages,
             "stream": False
         }
         
@@ -121,6 +129,9 @@ Instructions:
             
             result = response.json()
             question = result.get("message", {}).get("content", "").strip()
+            
+            # Post-process cleanup of any accidental internal annotations/headings
+            question = cls._clean_output(question)
             
             # Record the question to state
             state.question_history.append({
@@ -147,6 +158,38 @@ Instructions:
                 "scores": {}
             })
             return fallback
+
+    @classmethod
+    def _clean_output(cls, text: str) -> str:
+        """Clean LLM output of leaked labels and meta-commentary."""
+        blocked_prefixes = [
+            "next step:", "candidate answer:", "focus area:", "internal analysis:",
+            "evaluation:", "reasoning:", "notes:", "question:", "answer:", "feedback:",
+            "difficulty level:", "stage:", "objective:", "interviewer:",
+            "based on the resume", "based on their resume", "from the resume",
+            "according to the resume", "the candidate's resume shows",
+            "the resume mentions", "looking at the resume", "i can see from",
+            "i notice from your resume", "your resume shows", "your resume mentions",
+            "i see you worked on", "i see that you", "based on your experience",
+            "according to your profile"
+        ]
+
+        cleaned_lines = []
+        for line in text.split("\n"):
+            lower_line = line.lower().strip()
+            if any(lower_line.startswith(prefix) for prefix in blocked_prefixes):
+                continue
+            stripped = line.strip()
+            if stripped.startswith("Interviewer:"):
+                stripped = stripped.replace("Interviewer:", "", 1).strip()
+            if stripped:
+                cleaned_lines.append(stripped)
+
+        result = " ".join(cleaned_lines).strip()
+        result = result.replace("```text", "").replace("```", "").replace("**", "").strip()
+        if result.startswith('"') and result.endswith('"'):
+            result = result[1:-1].strip()
+        return result
 
     @classmethod
     def evaluate_response_directly(cls, question: str, candidate_answer: str, rubric: str) -> dict:

@@ -38,6 +38,13 @@ class SeedProfileRequest(BaseModel):
         {"title": "Real-time Voice Screening Engine", "description": "WebRTC and Whisper powered live assessment loop."}
     ]
 
+
+class UpdatePlanRequest(BaseModel):
+    session_id: str
+    candidate_summary: Optional[str] = None
+    technical_domains: Optional[List[str]] = None
+    steps: List[Dict[str, Any]]
+
 @app.get("/api/v1/planner/profiles")
 async def list_profiles(db: Session = Depends(get_db)):
     """List all available candidate profiles for testing inside the standalone UI."""
@@ -80,6 +87,129 @@ async def seed_profile(payload: SeedProfileRequest, db: Session = Depends(get_db
     db.commit()
     db.refresh(db_prof)
     return {"status": "success", "candidate_id": cand_id, "profile": prof_json}
+
+@app.get("/api/v1/planner/session/{session_id}", response_model=CreatePlanResponse)
+async def get_plan_by_session(session_id: str, db: Session = Depends(get_db)):
+    """Fetch the generated interview plan for a given session ID."""
+    db_plan = db.query(InterviewPlan).filter(InterviewPlan.session_id == session_id).first()
+    if not db_plan:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview plan not found for the given session ID."
+        )
+    
+    plan_data = db_plan.steps_order_json
+    if isinstance(plan_data, str):
+        try:
+            plan_data = json.loads(plan_data)
+        except Exception:
+            plan_data = {}
+            
+    candidate_summary = plan_data.get("candidate_summary", "")
+    technical_domains = plan_data.get("technical_domains", [])
+    projects_to_explore = plan_data.get("projects_to_explore", [])
+    competencies = plan_data.get("competencies", [])
+    steps = plan_data.get("steps", [])
+    
+    normalized_steps = []
+    for step in steps:
+        if isinstance(step, str):
+            normalized_steps.append({
+                "step_number": len(normalized_steps) + 1,
+                "objective": step,
+                "focus_area": step,
+                "skills_probed": [],
+                "topics_to_explore": [],
+                "rubric_anchor": ""
+            })
+        elif isinstance(step, dict):
+            sp = step.get("skills_probed", [])
+            if isinstance(sp, str):
+                if "," in sp:
+                    sp_list = [x.strip() for x in sp.split(",") if x.strip()]
+                else:
+                    sp_list = [x.strip() for x in sp.split() if x.strip()]
+            elif isinstance(sp, list):
+                sp_list = sp
+            else:
+                sp_list = []
+                
+            te = step.get("topics_to_explore", [])
+            if isinstance(te, str):
+                te_list = [x.strip() for x in te.split(",") if x.strip()] if "," in te else [te]
+            elif isinstance(te, list):
+                te_list = te
+            else:
+                te_list = []
+                
+            normalized_steps.append({
+                "step_number": step.get("step_number") or (len(normalized_steps) + 1),
+                "objective": step.get("objective") or step.get("focus_area") or "",
+                "focus_area": step.get("focus_area") or step.get("objective") or "",
+                "skills_probed": sp_list,
+                "topics_to_explore": te_list,
+                "rubric_anchor": step.get("rubric_anchor") or ""
+            })
+
+    return CreatePlanResponse(
+        plan_id=db_plan.id,
+        session_id=session_id,
+        candidate_summary=candidate_summary,
+        technical_domains=technical_domains,
+        projects_to_explore=projects_to_explore,
+        competencies=competencies,
+        steps=normalized_steps,
+        current_step_index=db_plan.current_step_index
+    )
+
+
+@app.post("/api/v1/planner/update", response_model=CreatePlanResponse)
+async def update_plan(payload: UpdatePlanRequest, db: Session = Depends(get_db)):
+    """Manually update/override the interview plan steps."""
+    logger = logging.getLogger("interview_planner")
+    logger.info(f"Updating plan for session {payload.session_id}")
+    
+    db_plan = db.query(InterviewPlan).filter(InterviewPlan.session_id == payload.session_id).first()
+    if not db_plan:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview plan not found for the given session ID."
+        )
+        
+    # Load current json
+    plan_data = db_plan.steps_order_json
+    if isinstance(plan_data, str):
+        try:
+            plan_data = json.loads(plan_data)
+        except Exception:
+            plan_data = {}
+            
+    # Update fields
+    if payload.candidate_summary is not None:
+        plan_data["candidate_summary"] = payload.candidate_summary
+    if payload.technical_domains is not None:
+        plan_data["technical_domains"] = payload.technical_domains
+        
+    # Update steps
+    plan_data["steps"] = payload.steps
+    
+    # Save back to database
+    db_plan.steps_order_json = plan_data
+    try:
+        db.commit()
+        db.refresh(db_plan)
+        logger.info(f"Successfully updated plan in database for session {payload.session_id}")
+    except Exception as exc:
+        db.rollback()
+        logger.error(f"Failed to save updated plan: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to save updated plan to database."
+        )
+        
+    # Return normalized plan
+    return await get_plan_by_session(payload.session_id, db)
+
 
 @app.post("/api/v1/planner/create", response_model=CreatePlanResponse)
 async def create_plan(payload: CreatePlanRequest, db: Session = Depends(get_db)):
@@ -331,7 +461,7 @@ async def create_plan(payload: CreatePlanRequest, db: Session = Depends(get_db))
 
     plan_steps = []
     try:
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        async with httpx.AsyncClient(timeout=20.0) as client:
             resp = await client.post(
                 f"{settings.MODEL_SERVER_URL}/api/generate",
                 json={"model": settings.MODEL_NAME, "prompt": prompt, "stream": False, "format": "json"}

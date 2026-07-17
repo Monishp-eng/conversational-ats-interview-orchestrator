@@ -301,6 +301,63 @@ async def decision_node(state: InterviewState) -> Dict[str, Any]:
         decision = "Hire" if overall_score >= 75 and not evaluations.get("is_flagged_for_review") else "Hold"
         return {"final_report": {"overall_score": overall_score, "decision": decision}}
 
+async def notification_node(state: InterviewState) -> Dict[str, Any]:
+    """
+    Calls Shaylaja's Notification Agent to send emails to candidate and recruiter
+    after the final decision has been made.
+    """
+    print("[Orchestrator] Running Notification Node...")
+    final_report = state.get("final_report") or {}
+    session_id = state["session_id"]
+    candidate_id = state["candidate_id"]
+    decision = final_report.get("decision", "Hold")
+    overall_score = final_report.get("overall_score", 0.0)
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            # Send recruiter scorecard email
+            await client.post(
+                f"{AGENTS['decision_reporting']}/api/v1/notify/email",
+                json={
+                    "recipient_email": "recruiter@example.com",
+                    "subject": f"Interview Report - Candidate {candidate_id}",
+                    "template_name": "recruiter_scorecard",
+                    "template_data": {
+                        "candidate_name": candidate_id,
+                        "role_name": "Software Developer",
+                        "overall_score": overall_score,
+                        "scores": state.get("evaluations", {}),
+                        "summary": final_report.get("summary", f"Decision: {decision}"),
+                        "report_url": final_report.get("report_url", ""),
+                    },
+                    "session_id": session_id,
+                }
+            )
+            print(f"   [Orchestrator] Recruiter scorecard email queued.")
+
+            # Send candidate notification email
+            template = "candidate_invitation" if decision in ("Hire", "Strong Hire") else "rejection"
+            await client.post(
+                f"{AGENTS['decision_reporting']}/api/v1/notify/email",
+                json={
+                    "recipient_email": f"{candidate_id}@example.com",
+                    "subject": f"Interview Result - {decision}",
+                    "template_name": template,
+                    "template_data": {
+                        "candidate_name": candidate_id,
+                        "role_name": "Software Developer",
+                        "decision": decision,
+                        "overall_score": overall_score,
+                    },
+                    "session_id": session_id,
+                }
+            )
+            print(f"   [Orchestrator] Candidate notification email queued.")
+    except Exception as e:
+        print(f"   [Orchestrator] Notification Agent offline or error: {e}. Skipping emails.")
+
+    return {"notification_sent": True}
+
 # ========================================================
 # 2. Conditional Routing Logic
 # ========================================================
@@ -340,6 +397,7 @@ workflow.add_node("create_plan", create_plan_node)
 workflow.add_node("converse", converse_node)
 workflow.add_node("run_evaluations", evaluations_node)
 workflow.add_node("decision", decision_node)
+workflow.add_node("send_notifications", notification_node)
 
 # Set Entry Point
 workflow.set_entry_point("screen_resume")
@@ -367,7 +425,8 @@ workflow.add_conditional_edges(
     }
 )
 
-workflow.add_edge("decision", END)
+workflow.add_edge("decision", "send_notifications")
+workflow.add_edge("send_notifications", END)
 
 # Compile Graph:
 # - checkpointer persists state per session (thread_id = session_id) between

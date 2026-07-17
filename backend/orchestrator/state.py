@@ -34,3 +34,6 @@ class InterviewState(TypedDict):
     
     # Final recruitment decision synthesis
     final_report: Optional[Dict[str, Any]]
+
+    # Notification status
+    notification_sent: Optional[bool]

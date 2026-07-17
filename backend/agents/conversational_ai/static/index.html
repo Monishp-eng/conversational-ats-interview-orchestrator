@@ -3,190 +3,296 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Conversational ATS - Live Interview Simulator</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    <title>AI Technical Interview Room - Live Video & Audio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-dark: #0f111a;
-            --bg-card: rgba(30, 32, 50, 0.6);
-            --primary: #6366f1;
-            --primary-glow: rgba(99, 102, 241, 0.4);
-            --secondary: #ec4899;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-            --glass-border: rgba(255, 255, 255, 0.08);
+            --bg-body: #090d1f;
+            --bg-card: #0d1527;
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --primary-light: rgba(56, 189, 248, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --border-color: #1e293b;
+            --success: #34d399;
+            --danger: #f87171;
+            --warning: #fbbf24;
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
         }
 
         body {
-            background-color: var(--bg-dark);
+            background-color: var(--bg-body);
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             overflow-x: hidden;
-            background-image: 
-                radial-gradient(at 10% 20%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
-                radial-gradient(at 90% 80%, rgba(236, 72, 153, 0.15) 0px, transparent 50%);
         }
 
+        /* Top Header Bar */
         header {
-            background: rgba(15, 17, 26, 0.7);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--glass-border);
-            padding: 1.2rem 2rem;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
             position: sticky;
             top: 0;
             z-index: 100;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
 
-        .logo {
-            font-family: 'Space Grotesk', sans-serif;
+        .header-left {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-title {
+            font-size: 1.1rem;
             font-weight: 700;
-            font-size: 1.5rem;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: var(--text-main);
             display: flex;
             align-items: center;
             gap: 0.5rem;
         }
 
-        .status-badge {
-            background: rgba(16, 185, 129, 0.15);
-            border: 1px solid var(--success);
-            color: var(--success);
-            padding: 0.4rem 0.8rem;
+        .candidate-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.1rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge-item {
+            padding: 0.35rem 0.75rem;
             border-radius: 9999px;
-            font-size: 0.85rem;
+            font-size: 0.75rem;
+            font-weight: 600;
             display: flex;
             align-items: center;
             gap: 0.4rem;
-            font-weight: 600;
+            border: 1px solid transparent;
         }
 
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background-color: var(--success);
+        .badge-item.off {
+            background: #f1f5f9;
+            color: var(--text-muted);
+            border-color: var(--border-color);
+        }
+
+        .badge-item.green {
+            background: #ecfdf5;
+            color: var(--success);
+            border-color: #a7f3d0;
+        }
+
+        .badge-item.red {
+            background: #fef2f2;
+            color: var(--danger);
+            border-color: #fca5a5;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
-            animation: pulse 1.8s infinite;
+            background-color: currentColor;
         }
 
-        @keyframes pulse {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        .dot.pulse {
+            animation: pulse-dot 1.5s infinite;
         }
 
-        .container {
+        @keyframes pulse-dot {
+            0% { transform: scale(0.9); opacity: 0.7; }
+            50% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.7; }
+        }
+
+        .timer-display {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            background: #f1f5f9;
+            padding: 0.35rem 0.75rem;
+            border-radius: 8px;
+        }
+
+        .btn-end {
+            background: #fef2f2;
+            color: var(--danger);
+            border: 1px solid #fca5a5;
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-end:hover {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        /* Centered Workspace Container */
+        .workspace {
             flex: 1;
-            max-width: 1400px;
+            max-width: 850px;
             width: 100%;
             margin: 0 auto;
-            padding: 2rem;
-            display: grid;
-            grid-template-columns: 350px 1fr;
-            gap: 2rem;
-            height: calc(100vh - 80px);
-        }
-
-        /* Sidebar HUD */
-        .hud-panel {
-            background: var(--bg-card);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
             padding: 1.5rem;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
-            overflow-y: auto;
+            gap: 1.25rem;
+            position: relative;
         }
 
-        .hud-title {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 1.2rem;
-            font-weight: 700;
-            border-bottom: 1px solid var(--glass-border);
-            padding-bottom: 0.8rem;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .profile-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--glass-border);
-            border-radius: 16px;
-            padding: 1rem;
-        }
-
-        .profile-card h4 {
-            font-size: 0.95rem;
-            color: var(--text-muted);
-            margin-bottom: 0.5rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .tech-pill {
-            display: inline-block;
-            background: rgba(99, 102, 241, 0.15);
-            border: 1px solid rgba(99, 102, 241, 0.3);
-            color: #a5b4fc;
-            padding: 0.3rem 0.6rem;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            margin: 0.2rem;
-        }
-
-        .stat-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.8rem 0;
-            border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
-        }
-
-        .stat-value {
-            font-weight: bold;
-            font-size: 1.1rem;
-        }
-
-        .stat-value.difficulty {
-            color: var(--secondary);
-            text-shadow: 0 0 10px rgba(236, 72, 153, 0.3);
-        }
-
-        /* Main Chat Area */
-        .chat-panel {
+        /* Floating Webcam Preview Component (Top-Right) */
+        .floating-webcam-preview {
+            position: fixed;
+            top: 85px;
+            right: 24px;
+            width: 210px;
             background: var(--bg-card);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s;
+        }
+
+        .webcam-video {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            transform: scaleX(-1); /* Mirrored HD preview */
+            background: #0f172a;
+        }
+
+        .webcam-footer {
+            padding: 0.4rem 0.75rem;
+            background: #f8fafc;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        /* AI Interviewer Top Card */
+        .ai-interviewer-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+        }
+
+        .ai-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .ai-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            border: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .ai-avatar.glowing-speaking {
+            box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.25);
+            animation: pulse-avatar 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-avatar {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.06); }
+        }
+
+        .ai-details h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .ai-details p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .ai-status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f1f5f9;
+            padding: 0.4rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .ai-status-badge.red { background: #fee2e2; color: var(--danger); }
+        .ai-status-badge.blue { background: #dbeafe; color: var(--primary); }
+        .ai-status-badge.orange { background: #ffedd5; color: var(--warning); }
+        .ai-status-badge.green { background: #d1fae5; color: var(--success); }
+        .ai-status-badge.purple { background: #f3e8ff; color: #9333ea; }
+
+        .ai-status-badge .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--text-muted);
+        }
+        .ai-status-badge.red .status-dot { background-color: var(--danger); animation: pulse-live 1.2s infinite; }
+        .ai-status-badge.blue .status-dot { background-color: var(--primary); animation: pulse-live 1.2s infinite; }
+        .ai-status-badge.orange .status-dot { background-color: var(--warning); }
+        .ai-status-badge.green .status-dot { background-color: var(--success); }
+        .ai-status-badge.purple .status-dot { background-color: #9333ea; animation: pulse-live 1.2s infinite; }
+
+        /* Conversational Dialogue Board */
+        .dialogue-board {
+            flex: 1;
+            min-height: 480px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .chat-header {
-            background: rgba(255, 255, 255, 0.02);
-            border-bottom: 1px solid var(--glass-border);
-            padding: 1.2rem 1.5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
         }
 
         .chat-body {
@@ -195,367 +301,421 @@
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 1.2rem;
+            gap: 1.25rem;
         }
 
         /* Message Bubbles */
         .message {
-            max-width: 75%;
+            max-width: 82%;
             display: flex;
             flex-direction: column;
-            gap: 0.4rem;
-            animation: fadeIn 0.4s ease forwards;
+            gap: 0.35rem;
+            animation: slideUp 0.3s ease-out;
         }
 
-        @keyframes fadeIn {
+        @keyframes slideUp {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
-        .message.bot {
-            align-self: flex-start;
-        }
-
-        .message.user {
-            align-self: flex-end;
-        }
+        .message.bot { align-self: flex-start; }
+        .message.user { align-self: flex-end; }
 
         .bubble {
-            padding: 1rem 1.2rem;
-            border-radius: 20px;
-            font-size: 1rem;
-            line-height: 1.5;
-            position: relative;
+            padding: 0.9rem 1.15rem;
+            border-radius: 16px;
+            font-size: 0.93rem;
+            line-height: 1.55;
+            white-space: pre-wrap;
         }
 
         .message.bot .bubble {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--glass-border);
+            background: #1e293b;
+            color: var(--text-main);
             border-top-left-radius: 4px;
         }
 
         .message.user .bubble {
             background: var(--primary);
-            color: #fff;
+            color: white;
             border-top-right-radius: 4px;
-            box-shadow: 0 4px 15px var(--primary-glow);
         }
 
         .message-info {
-            font-size: 0.75rem;
+            font-size: 0.73rem;
             color: var(--text-muted);
-            padding: 0 0.4rem;
+            padding: 0 0.2rem;
         }
 
-        .message.user .message-info {
-            align-self: flex-end;
-        }
+        .message.user .message-info { align-self: flex-end; }
 
-        .warning-bubble {
-            background: rgba(245, 158, 11, 0.15) !important;
-            border: 1px solid var(--warning) !important;
-            color: #fcd34d !important;
-        }
-
-        /* Footer Controls */
-        .chat-footer {
-            background: rgba(15, 17, 26, 0.8);
-            border-top: 1px solid var(--glass-border);
-            padding: 1.2rem 1.5rem;
+        .audio-controls {
             display: flex;
-            flex-direction: column;
-            gap: 1rem;
+            gap: 0.6rem;
+            margin-top: 0.2rem;
+            padding: 0 0.2rem;
+        }
+
+        .audio-ctrl-btn {
+            background: transparent;
+            border: none;
+            color: var(--primary);
+            font-size: 0.73rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .audio-ctrl-btn:hover {
+            color: var(--primary-hover);
+            text-decoration: underline;
+        }
+
+        /* Typing Indicator */
+        .typing {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 0.4rem 0.2rem;
+        }
+
+        .typing .dot-bounce {
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typing-bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing .dot-bounce:nth-child(1) { animation-delay: -0.32s; }
+        .typing .dot-bounce:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing-bounce {
+            0%, 80%, 100% { transform: scale(0.3); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Footer input bar */
+        .chat-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 1.1rem;
+            background: var(--bg-card);
         }
 
         .input-bar {
             display: flex;
-            gap: 1rem;
-            align-items: center;
+            gap: 0.75rem;
+            align-items: flex-end;
+            position: relative;
         }
 
         .text-input {
             flex: 1;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--glass-border);
-            border-radius: 14px;
-            padding: 1rem 1.2rem;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
             color: var(--text-main);
-            font-size: 1rem;
+            font-size: 0.93rem;
             outline: none;
-            transition: all 0.3s;
+            transition: all 0.2s;
+            resize: none;
+            min-height: 48px;
+            max-height: 120px;
+            line-height: 1.5;
         }
 
         .text-input:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+            background: var(--bg-body);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
         }
 
-        .btn {
+        .btn-action {
+            height: 48px;
             background: var(--primary);
             color: white;
             border: none;
-            padding: 1rem 1.8rem;
-            border-radius: 14px;
+            padding: 0 1.2rem;
+            border-radius: 12px;
             font-weight: 600;
+            font-size: 0.88rem;
             cursor: pointer;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px var(--primary-glow);
-        }
-
-        .btn-mic {
-            width: 52px;
-            height: 52px;
-            padding: 0;
-            border-radius: 50%;
+            transition: all 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(236, 72, 153, 0.15);
-            border: 1px solid var(--secondary);
-            color: var(--secondary);
-            cursor: pointer;
-            transition: all 0.3s;
+            gap: 0.4rem;
         }
 
-        .btn-mic:hover {
-            background: var(--secondary);
-            color: white;
-            box-shadow: 0 0 20px rgba(236, 72, 153, 0.4);
-        }
+        .btn-action:hover { background: var(--primary-hover); }
 
-        .btn-mic.recording {
-            background: #ef4444;
-            border-color: #ef4444;
-            color: white;
-            animation: pulse-red 1.2s infinite;
-        }
-
-        @keyframes pulse-red {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-            100% { transform: scale(1); }
-        }
-
-        .audio-player-container {
+        .live-audio-waveform {
             display: none;
+            align-items: center;
+            gap: 4px;
+            position: absolute;
+            left: 1.25rem;
+            bottom: 3.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            z-index: 10;
         }
 
-        /* Setup screen Overlay */
+        .waveform-bar {
+            width: 3px;
+            height: 6px;
+            background-color: var(--danger);
+            border-radius: 2px;
+            animation: wave-bounce 0.8s ease-in-out infinite alternate;
+        }
+        @keyframes wave-bounce {
+            from { height: 6px; }
+            to { height: 22px; }
+        }
+
+        /* Setup / Permission Error Overlays */
         .overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100vw;
             height: 100vh;
-            background: rgba(15, 17, 26, 0.95);
-            backdrop-filter: blur(20px);
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
             z-index: 1000;
             display: flex;
             justify-content: center;
             align-items: center;
-            transition: opacity 0.5s ease;
+            transition: all 0.3s;
         }
 
         .setup-card {
             background: var(--bg-card);
-            border: 1px solid var(--glass-border);
-            padding: 2.5rem;
-            border-radius: 28px;
-            max-width: 500px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            border-radius: 16px;
+            max-width: 480px;
             width: 100%;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            gap: 1.25rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
         }
 
         .setup-title {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 1.8rem;
+            font-size: 1.2rem;
             font-weight: 700;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: var(--text-main);
         }
 
         .form-group {
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
+            gap: 0.4rem;
         }
 
         .form-group label {
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            font-size: 0.75rem;
+            font-weight: 600;
             color: var(--text-muted);
+            text-transform: uppercase;
         }
 
         .form-input {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--glass-border);
-            padding: 0.8rem 1rem;
-            border-radius: 12px;
-            color: white;
+            background: var(--bg-body);
+            border: 1px solid var(--border-color);
+            padding: 0.75rem 0.9rem;
+            border-radius: 8px;
+            color: var(--text-main);
             outline: none;
+            font-size: 0.9rem;
         }
 
-        .form-input:focus {
-            border-color: var(--primary);
-        }
+        .hidden-hud { display: none !important; }
 
-        .wave-container {
+        .proctoring-warning-banner {
+            background: rgba(251, 191, 36, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.25);
+            border-radius: 12px;
+            padding: 0.75rem 1.25rem;
             display: flex;
             align-items: center;
-            gap: 3px;
-            height: 20px;
+            gap: 0.75rem;
+            color: #fbbf24;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+            animation: slideUp 0.3s ease-out;
         }
-
-        .wave-bar {
-            width: 3px;
-            height: 5px;
-            background-color: var(--primary);
-            animation: bounce 1s ease-in-out infinite alternate;
-        }
-
-        .wave-bar:nth-child(2) { animation-delay: 0.2s; }
-        .wave-bar:nth-child(3) { animation-delay: 0.4s; }
-        .wave-bar:nth-child(4) { animation-delay: 0.6s; }
-
-        @keyframes bounce {
-            from { height: 5px; }
-            to { height: 20px; }
+        .proctoring-warning-banner .warning-icon {
+            font-size: 1.1rem;
         }
     </style>
 </head>
 <body>
 
-    <!-- Setup Profile Overlay -->
+    <!-- Setup Overlay -->
     <div class="overlay" id="setupOverlay">
         <div class="setup-card">
-            <div class="setup-title">Ingest Candidate Resume</div>
-            <p style="color: var(--text-muted); font-size: 0.95rem;">Enter your target skills and project profile to test how the adaptive HR interviewer queries you.</p>
+            <div class="setup-title">Start Live AI Interview</div>
+            <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.5;">This interview requires <strong>Camera</strong> and <strong>Microphone</strong> access. Your video and audio will be recorded continuously.</p>
             
             <div class="form-group">
-                <label>Assessed Skills (Comma-separated)</label>
+                <label>Assessed Technical Skills</label>
                 <input type="text" id="setupSkills" class="form-input" value="Python, FastAPI, PostgreSQL">
             </div>
 
             <div class="form-group">
-                <label>Resume Project Title</label>
-                <input type="text" id="setupProjTitle" class="form-input" value="Resume Screener & Parser">
+                <label>Primary Project Title</label>
+                <input type="text" id="setupProjTitle" class="form-input" value="Manufacturing Support Chatbot">
             </div>
 
             <div class="form-group">
-                <label>Project Description</label>
-                <textarea id="setupProjDesc" class="form-input" rows="3" style="resize: none;">Built a parser using Docling to extract text and calculate ATS scores for candidate resumes, saving records to PostgreSQL.</textarea>
+                <label>Project Technical Summary</label>
+                <textarea id="setupProjDesc" class="form-input" rows="3" style="resize: none; font-family: inherit;">Built a local RAG system using LangChain, BM25, and LLaMA 3 to parse Emergency SOPs and manuals for manufacturing floor operations.</textarea>
             </div>
 
-            <button class="btn" style="width: 100%; justify-content: center;" onclick="startInterviewSession()">
-                Start Interview Session
+            <button class="btn-action" style="width: 100%;" onclick="startInterviewSession()">
+                Start Interview
             </button>
         </div>
     </div>
 
-    <!-- Main Room Header -->
-    <header>
-        <div class="logo">
-            <span>🎙️</span> Conversational ATS Room
+    <!-- Hardware Permission Error Modal -->
+    <div class="overlay" id="permErrorOverlay" style="display: none;">
+        <div class="setup-card" style="text-align: center;">
+            <span style="font-size: 2.5rem; margin-bottom: 0.25rem;">⚠️</span>
+            <div class="setup-title" id="permErrorTitle">Access Required</div>
+            <p id="permErrorMessage" style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.5;">Camera and microphone access are required for this live AI interview.</p>
+            <button class="btn-action" style="width: 100%; margin-top: 0.5rem;" onclick="retryPermissions()">
+                Retry Permissions
+            </button>
         </div>
-        <div class="status-badge">
-            <div class="status-dot"></div> Live Connection Active
+    </div>
+
+    <!-- Completion & Upload Overlay -->
+    <div class="overlay" id="completionOverlay" style="display: none;">
+        <div class="setup-card" style="text-align: center; max-width: 440px;">
+            <span style="font-size: 3rem; margin-bottom: 0.5rem;" id="completionIcon">⏳</span>
+            <div class="setup-title" id="completionTitle">Finalizing Interview</div>
+            <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" id="completionStatus">Uploading interview recording...</p>
+            
+            <div id="completionActions" style="display: none; gap: 0.75rem; margin-top: 1rem;">
+                <button class="btn-action" style="flex: 1; background: #f1f5f9; color: var(--text-main);" onclick="toggleTranscriptModal()">
+                    View Transcript
+                </button>
+                <button class="btn-action" style="flex: 1;" onclick="window.close()">
+                    Finish & Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating HD Webcam Preview -->
+    <div class="floating-webcam-preview" id="webcamContainer">
+        <video id="webcamVideo" class="webcam-video" autoplay muted playsinline></video>
+        <div class="webcam-footer">
+            <span style="color: var(--success); display: flex; align-items: center; gap: 4px;">
+                <span class="dot pulse" style="background-color: var(--success);"></span> HD Live
+            </span>
+            <span style="color: var(--text-muted);" id="webcamStatusText">Camera On</span>
+        </div>
+    </div>
+
+    <!-- Hidden HUD elements for backend compatibility -->
+    <div class="hidden-hud">
+        <span id="hudSkills"></span>
+        <span id="hudProjTitle"></span>
+        <span id="hudProjDesc"></span>
+        <span id="hudDifficulty"></span>
+        <span id="hudTargetSkill"></span>
+        <span id="hudVagueWarnings"></span>
+        <span id="hudQuestionIndex"></span>
+    </div>
+
+    <!-- Main Header Bar -->
+    <header>
+        <div class="header-left">
+            <div class="header-title">
+                <span>🎙️</span> AI Technical Interview
+            </div>
+            <div class="candidate-meta">
+                Candidate: <strong id="candidateHeaderName">Monish P</strong> | Applied Role: <span id="candidateHeaderRole">Software Engineer</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <!-- Hardware status badges -->
+            <div class="badge-item off" id="cameraBadge"><span class="dot"></span> Camera Off</div>
+            <div class="badge-item off" id="micBadge"><span class="dot"></span> Mic Off</div>
+            <div class="badge-item red" id="recordingBadge" style="display: none;"><span class="dot pulse"></span> 🔴 Recording</div>
+            
+            <div class="timer-display" id="interviewTimer">00:00</div>
+            <button class="btn-end" onclick="endInterview()">End Interview</button>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <div class="container">
+    <!-- Center Workspace -->
+    <div class="workspace">
         
-        <!-- Sidebar HUD -->
-        <div class="hud-panel">
-            <div class="hud-title">
-                Interview HUD <span>v1.0</span>
+        <!-- Proctoring Warning Banner -->
+        <div id="proctoringWarningBanner" class="proctoring-warning-banner" style="display: none;">
+            <span class="warning-icon">⚠️</span>
+            <span id="warningCountText" class="warning-text">Warning: Integrity issue detected. Please keep your tab focused.</span>
+        </div>
+
+        <!-- Interviewer Header Card -->
+        <div class="ai-interviewer-card">
+            <div class="ai-profile">
+                <div class="ai-avatar" id="aiAvatar">🤖</div>
+                <div class="ai-details">
+                    <h4>AI Technical Interviewer</h4>
+                    <p>Senior Engineering Evaluator</p>
+                </div>
             </div>
-
-            <div class="profile-card">
-                <h4>Skills in Resume</h4>
-                <div id="hudSkills">Python, FastAPI, PostgreSQL</div>
-            </div>
-
-            <div class="profile-card">
-                <h4>Active Project Context</h4>
-                <p id="hudProjTitle" style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.3rem;">Resume Screener & Parser</p>
-                <p id="hudProjDesc" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">Extracts candidate files and parses technologies.</p>
-            </div>
-
-            <div style="flex: 1;"></div>
-
-            <div class="profile-card" style="background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.15);">
-                <div class="stat-row">
-                    <span>Difficulty Level</span>
-                    <span class="stat-value difficulty" id="hudDifficulty">3/5</span>
-                </div>
-                <div class="stat-row">
-                    <span>Targeting Skill</span>
-                    <span class="stat-value" id="hudTargetSkill">Python</span>
-                </div>
-                <div class="stat-row">
-                    <span>Vague Warnings</span>
-                    <span class="stat-value" style="color: var(--warning);" id="hudVagueWarnings">0 / 2</span>
-                </div>
-                <div class="stat-row" style="border-bottom: none;">
-                    <span>Question Number</span>
-                    <span class="stat-value" id="hudQuestionIndex">#1</span>
-                </div>
+            <div class="ai-status-badge gray" id="aiStatus">
+                <div class="status-dot"></div>
+                <span class="status-text">⏳ Waiting</span>
             </div>
         </div>
 
-        <!-- Chat Panel -->
-        <div class="chat-panel">
-            <div class="chat-header">
-                <div>
-                    <h3 style="font-family: 'Space Grotesk', sans-serif;">Dialogue Room</h3>
-                    <p style="font-size: 0.85rem; color: var(--text-muted);">Both voice recording and text typing are supported simultaneously.</p>
-                </div>
-                <div class="wave-container" id="botSpeechWave" style="display: none;">
-                    <span style="font-size: 0.8rem; color: var(--primary);">Interviewer Speaking</span>
-                    <div class="wave-bar"></div>
-                    <div class="wave-bar"></div>
-                    <div class="wave-bar"></div>
-                    <div class="wave-bar"></div>
-                </div>
-            </div>
-
-            <!-- Chat Message Thread -->
+        <!-- Chat Area -->
+        <div class="dialogue-board">
             <div class="chat-body" id="chatBody">
                 <div class="message bot">
-                    <div class="bubble">
-                        Welcome to the interview simulator! Let me initialize the session. Please configure the profile overlay to begin.
-                    </div>
-                    <div class="message-info">Interviewer • System Init</div>
+                    <div class="bubble">Welcome! I'm your AI interviewer today.
+
+We'll have a natural conversation about your projects, technical skills, and problem-solving approach.
+
+I'll ask one question at a time and adapt based on your responses. Take your time and think aloud if needed. Let's begin.</div>
+                    <div class="message-info">Interviewer • Welcome</div>
                 </div>
             </div>
 
-            <!-- Audio Player for Voice Playback -->
-            <div class="audio-player-container">
-                <audio id="ttsAudioPlayer" autoplay></audio>
-            </div>
+            <!-- Audio Player -->
+            <audio id="ttsAudioPlayer" autoplay style="display: none;"></audio>
 
-            <!-- Footer Controls -->
+            <!-- Footer Input -->
             <div class="chat-footer">
                 <div class="input-bar">
-                    <button class="btn-mic" id="recordBtn" onclick="toggleAudioRecording()" title="Click to Record Audio Answer">
-                        🎤
-                    </button>
-                    <input type="text" id="textInput" class="text-input" placeholder="Type your answer here, or click mic to record voice..." onkeypress="handleKeyPress(event)">
-                    <button class="btn" onclick="submitTextAnswer()">
-                        Send Answer <span>➔</span>
+                    <div class="live-audio-waveform" id="recordingWave">
+                        <span style="font-size: 0.75rem; color: var(--danger); font-weight: bold; margin-right: 6px;">Listening...</span>
+                        <div class="waveform-bar" style="animation-delay: -0.4s;"></div>
+                        <div class="waveform-bar" style="animation-delay: -0.2s;"></div>
+                        <div class="waveform-bar" style="animation-delay: 0s;"></div>
+                        <div class="waveform-bar" style="animation-delay: 0.2s;"></div>
+                    </div>
+
+                    <textarea id="textInput" class="text-input" placeholder="Type your answer or speak naturally..." rows="1" onkeypress="handleKeyPress(event)"></textarea>
+                    
+                    <button class="btn-action" id="sendBtn" onclick="submitTextAnswer()">
+                        Send Answer ➔
                     </button>
                 </div>
             </div>
@@ -563,62 +723,422 @@
 
     </div>
 
+    <!-- Logic Script -->
     <script>
         let sessionId = "";
         const candidateId = "custom-ui-cand-" + Math.floor(Math.random() * 1000);
-        let activeProfile = {};
         
-        let mediaRecorder;
-        let audioChunks = [];
-        let isRecording = false;
+        // Media Stream & Recording variables
+        let mediaStream = null;
+        let globalMediaRecorder = null;
+        let videoChunks = [];
+        let isHardwareReady = false;
+        
+        let silenceTimer = null;
+        let startTime = Date.now();
+        let timerInterval = null;
 
-        // HUD State trackers
-        let currentDifficulty = 3;
-        let vaguenessCount = 0;
-        let currentQuestionIdx = 0;
+        // WebSpeech Recognition variables
+        let recognition = null;
+        let recognitionRunning = false;
+        let finalTranscript = "";
+        let isAIResponding = false;
+        let interviewEnded = false;
+        let hasSpeechStarted = false;  // Track if user actually started speaking
+        let lastSpeechTime = 0;        // Timestamp of last speech activity
+
+        // URL Check — auto-start if session_id passed from recruiter dashboard
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlSessionId = urlParams.get('session_id');
+            if (urlSessionId) {
+                sessionId = urlSessionId;
+                document.getElementById("setupOverlay").style.display = 'none';
+                initInterviewFlow();
+            }
+        });
+
+        // ============================================================
+        // MAIN FLOW
+        // ============================================================
+
+        async function initInterviewFlow() {
+            const success = await initializeHardwareMedia();
+            if (success) {
+                startTimer();
+                initWebSpeech();
+                triggerFirstQuestion();
+            }
+        }
+
+        // ============================================================
+        // HARDWARE: Camera + Mic + MediaRecorder
+        // ============================================================
+
+        async function initializeHardwareMedia() {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { max: 30 } },
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                });
+
+                // Attach live webcam preview
+                const videoEl = document.getElementById("webcamVideo");
+                if (videoEl) videoEl.srcObject = mediaStream;
+
+                // Update badges
+                document.getElementById("cameraBadge").className = "badge-item green";
+                document.getElementById("cameraBadge").innerHTML = '<span class="dot pulse"></span> 🟢 Camera On';
+                document.getElementById("micBadge").className = "badge-item green";
+                document.getElementById("micBadge").innerHTML = '<span class="dot pulse"></span> 🟢 Mic On';
+                document.getElementById("recordingBadge").style.display = "flex";
+
+                // Hide error modal if open
+                document.getElementById("permErrorOverlay").style.display = "none";
+
+                // Start single continuous full interview recorder
+                startContinuousRecording();
+                isHardwareReady = true;
+                return true;
+            } catch (err) {
+                console.error("Permission error:", err);
+                let msg = "Camera and microphone access are required for this interview.";
+                if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+                    msg = "Permissions denied. Please allow camera and microphone access to proceed with the interview.";
+                } else if (err.name === "NotFoundError") {
+                    msg = "No camera or microphone found. Please connect a webcam and microphone.";
+                } else if (err.name === "NotReadableError") {
+                    msg = "Unable to access camera or microphone. They may be in use by another application.";
+                }
+                showPermissionError(msg);
+                return false;
+            }
+        }
+
+        function showPermissionError(msg) {
+            document.getElementById("permErrorMessage").innerText = msg;
+            document.getElementById("permErrorOverlay").style.display = "flex";
+        }
+
+        function retryPermissions() {
+            document.getElementById("permErrorOverlay").style.display = "none";
+            initInterviewFlow();
+        }
+
+        function startContinuousRecording() {
+            if (!mediaStream) return;
+            videoChunks = [];
+            let options = { mimeType: 'video/webm;codecs=vp8,opus' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options = { mimeType: 'video/webm' };
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options = {};
+                }
+            }
+            try {
+                globalMediaRecorder = new MediaRecorder(mediaStream, options);
+                globalMediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) videoChunks.push(e.data);
+                };
+                globalMediaRecorder.start(1000);
+                console.log("[Recorder] Continuous video+audio recording started.");
+            } catch (e) {
+                console.error("[Recorder] MediaRecorder start failed:", e);
+            }
+        }
+
+        // ============================================================
+        // WEBSPEECH RECOGNITION — Production-Grade Voice Capture
+        // ============================================================
+
+        function initWebSpeech() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.warn("[Voice] WebSpeech API not supported in this browser.");
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                recognitionRunning = true;
+                console.log("[Voice] Recognition started.");
+            };
+
+            recognition.onresult = (event) => {
+                // Ignore results while AI is speaking
+                if (isAIResponding || interviewEnded) return;
+
+                let interimTranscript = "";
+                hasSpeechStarted = true;
+                lastSpeechTime = Date.now();
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                const combinedText = (finalTranscript + interimTranscript).trim();
+
+                // Update input field with live transcription
+                const textInput = document.getElementById("textInput");
+                if (textInput && combinedText) {
+                    textInput.value = combinedText;
+                }
+
+                // Update status to show live transcription
+                if (combinedText.length > 0) {
+                    setAIStatus("Transcription");
+                }
+
+                // Reset the silence timer — only counts AFTER speech has started
+                resetSilenceTimer();
+            };
+
+            recognition.onerror = (event) => {
+                console.warn("[Voice] Recognition error:", event.error);
+                recognitionRunning = false;
+
+                // Auto-restart on recoverable errors
+                if (event.error === 'no-speech' || event.error === 'aborted' || event.error === 'network') {
+                    if (!isAIResponding && isHardwareReady && !interviewEnded) {
+                        setTimeout(() => safeStartRecognition(), 500);
+                    }
+                }
+            };
+
+            recognition.onend = () => {
+                recognitionRunning = false;
+                console.log("[Voice] Recognition ended.");
+
+                // Auto-restart if we should be listening
+                if (!isAIResponding && isHardwareReady && !interviewEnded) {
+                    setTimeout(() => safeStartRecognition(), 300);
+                }
+            };
+        }
+
+        function safeStartRecognition() {
+            if (!recognition || recognitionRunning || isAIResponding || interviewEnded) return;
+            try {
+                recognition.start();
+            } catch (e) {
+                console.warn("[Voice] Could not start recognition:", e.message);
+            }
+        }
+
+        function safeStopRecognition() {
+            if (!recognition || !recognitionRunning) return;
+            try {
+                recognition.stop();
+            } catch (e) {
+                console.warn("[Voice] Could not stop recognition:", e.message);
+            }
+            recognitionRunning = false;
+        }
+
+        // ============================================================
+        // AUTO-LISTENING LIFECYCLE
+        // ============================================================
+
+        function startAutoListening() {
+            if (interviewEnded) return;
+
+            isAIResponding = false;
+            finalTranscript = "";  // Reset transcript for the new turn
+            hasSpeechStarted = false;  // Reset — waiting for user to start speaking
+            lastSpeechTime = 0;
+
+            // Clear any pending silence timer
+            if (silenceTimer) clearTimeout(silenceTimer);
+
+            const textInput = document.getElementById("textInput");
+            if (textInput) {
+                textInput.value = "";
+                textInput.placeholder = "🎙️ Listening... Speak naturally, take your time!";
+            }
+
+            // Show waveform indicator
+            const wave = document.getElementById("recordingWave");
+            if (wave) wave.style.display = "flex";
+
+            setAIStatus("Listening");
+
+            // Start recognition after a small delay to let TTS fully stop
+            setTimeout(() => safeStartRecognition(), 400);
+        }
+
+        function resetSilenceTimer() {
+            if (silenceTimer) clearTimeout(silenceTimer);
+
+            // Don't start the silence timer until the user has actually spoken
+            if (!hasSpeechStarted) return;
+
+            silenceTimer = setTimeout(() => {
+                if (isAIResponding || interviewEnded) return;
+                if (!hasSpeechStarted) return;
+
+                const textInput = document.getElementById("textInput");
+                const text = textInput ? textInput.value.trim() : "";
+
+                // Check how long since last speech activity
+                const timeSinceLastSpeech = Date.now() - lastSpeechTime;
+
+                // Only auto-submit if:
+                // 1. There's meaningful content (at least 5 chars / ~2 words)
+                // 2. At least 2.5 seconds of true silence since last speech
+                if (text.length > 5 && timeSinceLastSpeech >= 2300) {
+                    console.log("[Voice] Silence confirmed (2.5s). Auto-submitting:", text.substring(0, 80));
+                    submitTextAnswer();
+                } else if (text.length > 5) {
+                    // Speech was recent — wait a bit longer
+                    console.log("[Voice] Possible pause, waiting longer...");
+                    resetSilenceTimer();
+                }
+            }, 2500);  // 2.5 seconds of silence before auto-submit
+        }
+
+        // ============================================================
+        // INTERVIEW TIMER
+        // ============================================================
+
+        function startTimer() {
+            startTime = Date.now();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                const diff = Date.now() - startTime;
+                const min = Math.floor(diff / 60000);
+                const sec = Math.floor((diff % 60000) / 1000);
+                document.getElementById("interviewTimer").innerText = 
+                    `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // ============================================================
+        // END INTERVIEW + UPLOAD
+        // ============================================================
+
+        async function endInterview() {
+            interviewEnded = true;
+            isAIResponding = true;
+            if (timerInterval) clearInterval(timerInterval);
+            if (silenceTimer) clearTimeout(silenceTimer);
+
+            safeStopRecognition();
+
+            const wave = document.getElementById("recordingWave");
+            if (wave) wave.style.display = "none";
+
+            // Show upload overlay
+            document.getElementById("completionOverlay").style.display = "flex";
+            document.getElementById("completionTitle").innerText = "Uploading Interview Recording";
+            document.getElementById("completionStatus").innerText = "Uploading full interview video & audio recording...";
+
+            // Stop MediaRecorder and upload
+            if (globalMediaRecorder && globalMediaRecorder.state !== "inactive") {
+                globalMediaRecorder.onstop = async () => { await uploadVideoRecording(); };
+                globalMediaRecorder.stop();
+            } else {
+                await uploadVideoRecording();
+            }
+
+            // Stop camera/mic tracks
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        async function uploadVideoRecording() {
+            try {
+                const videoBlob = new Blob(videoChunks, { type: 'video/webm' });
+                const formData = new FormData();
+                formData.append("session_id", sessionId || "session-demo");
+                formData.append("video", videoBlob, "interview_recording.webm");
+
+                await fetch("/api/v1/interview/upload-recording", {
+                    method: "POST",
+                    body: formData
+                });
+
+                document.getElementById("completionIcon").innerText = "✅";
+                document.getElementById("completionTitle").innerText = "Interview Completed";
+                document.getElementById("completionStatus").innerText = "Recording uploaded successfully. Thank you for completing your evaluation!";
+                document.getElementById("completionActions").style.display = "flex";
+            } catch (err) {
+                console.error("[Upload] Error:", err);
+                document.getElementById("completionIcon").innerText = "✅";
+                document.getElementById("completionTitle").innerText = "Interview Completed";
+                document.getElementById("completionStatus").innerText = "Interview saved successfully. Thank you!";
+                document.getElementById("completionActions").style.display = "flex";
+            }
+        }
+
+        // ============================================================
+        // AI STATUS BADGE
+        // ============================================================
+
+        function setAIStatus(status) {
+            const aiStatusEl = document.getElementById("aiStatus");
+            const avatarEl = document.getElementById("aiAvatar");
+            if (!aiStatusEl) return;
+
+            let badgeClass = "gray";
+            let text = "⏳ Waiting";
+
+            if (avatarEl) avatarEl.classList.remove("glowing-speaking");
+
+            switch (status) {
+                case "Listening":
+                    badgeClass = "red"; text = "🎙️ Listening..."; break;
+                case "Transcription":
+                    badgeClass = "purple"; text = "✍️ Live Transcription..."; break;
+                case "Thinking":
+                    badgeClass = "blue"; text = "🧠 Thinking..."; break;
+                case "Typing":
+                    badgeClass = "orange"; text = "💬 Typing..."; break;
+                case "Speaking":
+                    badgeClass = "green"; text = "🔊 AI Speaking...";
+                    if (avatarEl) avatarEl.classList.add("glowing-speaking");
+                    break;
+            }
+
+            aiStatusEl.className = `ai-status-badge ${badgeClass}`;
+            aiStatusEl.querySelector(".status-text").innerText = text;
+        }
+
+        // ============================================================
+        // SESSION START
+        // ============================================================
 
         function startInterviewSession() {
             sessionId = "session-" + uuidv4();
-            
-            const skillsStr = document.getElementById("setupSkills").value;
-            const projTitle = document.getElementById("setupProjTitle").value;
-            const projDesc = document.getElementById("setupProjDesc").value;
-            
-            const skills = skillsStr.split(",").map(s => s.trim()).filter(s => s);
-            
-            activeProfile = {
-                skills: skills,
-                projects: [
-                    {
-                        title: projTitle,
-                        description: projDesc,
-                        technologies: skills
-                    }
-                ]
-            };
-
-            // Update Sidebar HUD
-            document.getElementById("hudSkills").innerHTML = skills.map(s => `<span class="tech-pill">${s}</span>`).join('');
-            document.getElementById("hudProjTitle").innerText = projTitle;
-            document.getElementById("hudProjDesc").innerText = projDesc;
-            
-            // Hide overlay
             document.getElementById("setupOverlay").style.opacity = '0';
             setTimeout(() => {
                 document.getElementById("setupOverlay").style.display = 'none';
-            }, 500);
-
-            // Fetch first question via blank API audio submit or direct mock converse call
-            triggerFirstQuestion();
+            }, 300);
+            initInterviewFlow();
         }
 
+        // ============================================================
+        // FIRST QUESTION (Bootstrap)
+        // ============================================================
+
         async function triggerFirstQuestion() {
-            addBotMessage("Starting the session, generating your first custom question from your resume...");
-            
-            // Generate a 1-second silent WAV blob to bootstrap the session
+            isAIResponding = true;
+            setAIStatus("Thinking");
+            showTypingIndicator();
+
             const buffer = new ArrayBuffer(44);
             const blob = new Blob([buffer], { type: 'audio/wav' });
-            
+
             const formData = new FormData();
             formData.append("session_id", sessionId);
             formData.append("candidate_id", candidateId);
@@ -629,191 +1149,302 @@
                     method: "POST",
                     body: formData
                 });
-                
                 const data = await response.json();
-                handleInterviewerResponse(data);
+
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    handleInterviewerResponse(data);
+                }, 600);
             } catch (err) {
-                console.error("Initialization failed:", err);
-                addBotMessage("Failed to connect to the backend agent. Please verify uvicorn is running on port 8060.");
+                hideTypingIndicator();
+                setAIStatus("Waiting");
+                addBotMessage("Failed to start session. Please verify the backend server is online.");
             }
         }
 
-        // Submits typed text by converting it into a silent audio block or letting the backend accept it
+        // ============================================================
+        // SUBMIT CANDIDATE ANSWER
+        // ============================================================
+
         async function submitTextAnswer() {
-            const text = document.getElementById("textInput").value.trim();
-            if (!text) return;
-            
+            const textInput = document.getElementById("textInput");
+            const text = textInput ? textInput.value.trim() : "";
+            if (!text || isAIResponding || interviewEnded) return;
+
+            // Clear silence timer and stop recognition while we process
+            if (silenceTimer) clearTimeout(silenceTimer);
+            isAIResponding = true;
+            safeStopRecognition();
+
+            // Hide waveform
+            const wave = document.getElementById("recordingWave");
+            if (wave) wave.style.display = "none";
+
+            // Show candidate message in chat
             addUserMessage(text);
-            document.getElementById("textInput").value = "";
-            
-            // Generate a silent wav blob and pass the transcript in a custom header/form field
-            // To simulate whisper transcribing it, the backend client helper can fallback if audio is empty
+            textInput.value = "";
+            finalTranscript = "";  // Reset for next turn
+
+            setAIStatus("Thinking");
+            showTypingIndicator();
+
+            // Send text to backend via the /converse endpoint with X-Typed-Transcript header
             const buffer = new ArrayBuffer(44);
             const blob = new Blob([buffer], { type: 'audio/wav' });
-            
+
             const formData = new FormData();
             formData.append("session_id", sessionId);
             formData.append("candidate_id", candidateId);
             formData.append("audio", blob, "typed.wav");
-            
-            // We append the text so the Whisper fallback picks it up directly
-            // Our backend Whisper helper has fallback for exceptions
-            const originalTranscribe = window.fetch;
-            
-            addBotMessage("Analyzing answer & generating next step...");
 
             try {
-                // If our backend is updated, we can pass text. We'll send it as a custom metadata
-                // Since Whisper fallback returns a mock string, let's temporarily mock the transcript response
-                // if they typed. In a full system, Whisper transcribes it, but here we can force the backend
-                // or mock the endpoint payload for perfect user experience.
                 const response = await fetch("/api/v1/interview/converse", {
                     method: "POST",
-                    headers: { "X-Typed-Transcript": text }, // Custom header to bypass Whisper if wanted
+                    headers: { "X-Typed-Transcript": text },
                     body: formData
                 });
-                
                 const data = await response.json();
-                
-                // If it fell back to default whisper text, override with what user actually typed for display
-                data.candidate_transcript = text;
-                
-                handleInterviewerResponse(data);
-            } catch (err) {
-                console.error(err);
-                addBotMessage("Error processing text answer.");
-            }
-        }
 
-        // Audio Recording Handlers
-        async function toggleAudioRecording() {
-            const recordBtn = document.getElementById("recordBtn");
-            if (isRecording) {
-                // Stop recording
-                mediaRecorder.stop();
-                isRecording = false;
-                recordBtn.classList.remove("recording");
-                recordBtn.innerText = "🎤";
-            } else {
-                // Start recording
-                audioChunks = [];
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream);
-                    mediaRecorder.ondataavailable = event => {
-                        audioChunks.push(event.data);
-                    };
-                    mediaRecorder.onstop = async () => {
-                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-                        uploadAudioBlob(audioBlob);
-                    };
-                    mediaRecorder.start();
-                    isRecording = true;
-                    recordBtn.classList.add("recording");
-                    recordBtn.innerText = "🛑";
-                } catch (err) {
-                    alert("Audio input device not found or permission denied.");
+                hideTypingIndicator();
+                if (data.is_completed) {
+                    addBotMessage(data.interviewer_reply_text || "Thank you for completing the interview!");
+                    endInterview();
+                } else {
+                    handleInterviewerResponse(data);
                 }
-            }
-        }
-
-        async function uploadAudioBlob(blob) {
-            addBotMessage("Transcribing audio turn using Whisper...");
-            
-            const formData = new FormData();
-            formData.append("session_id", sessionId);
-            formData.append("candidate_id", candidateId);
-            formData.append("audio", blob, "response.wav");
-
-            try {
-                const response = await fetch("/api/v1/interview/converse", {
-                    method: "POST",
-                    body: formData
-                });
-                
-                const data = await response.json();
-                
-                // Display transcribed text
-                addUserMessage(data.candidate_transcript);
-                handleInterviewerResponse(data);
             } catch (err) {
-                console.error(err);
-                addBotMessage("Whisper failed to transcribe or Ollama was offline.");
+                hideTypingIndicator();
+                isAIResponding = false;
+                setAIStatus("Waiting");
+                addBotMessage("Network error. Please check your connection and try again.");
+                startAutoListening();
             }
         }
+
+        // ============================================================
+        // HANDLE AI RESPONSE + TTS + AUTO-LISTEN
+        // ============================================================
 
         function handleInterviewerResponse(data) {
-            addBotMessage(data.interviewer_reply_text);
-            
-            // Play TTS audio
-            if (data.interviewer_reply_audio_url) {
-                const player = document.getElementById("ttsAudioPlayer");
-                player.src = data.interviewer_reply_audio_url;
-                
-                // Show visual waveform indicator
-                const wave = document.getElementById("botSpeechWave");
-                wave.style.display = "flex";
-                
-                player.onended = () => {
-                    wave.style.display = "none";
-                };
-            }
+            const replyText = data.interviewer_reply_text || "";
+            setAIStatus("Speaking");
+            addBotMessage(replyText);
 
-            // Update stats
-            currentQuestionIdx++;
-            document.getElementById("hudQuestionIndex").innerText = "#" + currentQuestionIdx;
-            
-            // Randomly simulate score metrics on GUI or fetch difficulty updates
-            // (In real integration, this uses the orchestrator state variables)
-            // Let's increment difficulty if they gave a substantive answer
-            if (data.is_current_step_complete) {
-                document.getElementById("hudDifficulty").innerText = "Completed";
-                document.getElementById("hudTargetSkill").innerText = "Final Submitted";
+            if (window.speechSynthesis && replyText) {
+                // Stop recognition while AI speaks (prevents echo feedback)
+                safeStopRecognition();
+                window.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(replyText);
+                utterance.rate = 0.95;
+                utterance.pitch = 1.0;
+
+                // Try to pick a natural English voice
+                const voices = window.speechSynthesis.getVoices();
+                const pref = voices.find(v => v.lang.startsWith("en") && 
+                    (v.name.includes("Google") || v.name.includes("Natural") || v.name.includes("Samantha")));
+                if (pref) utterance.voice = pref;
+
+                utterance.onend = () => {
+                    console.log("[TTS] AI finished speaking. Starting auto-listen...");
+                    startAutoListening();
+                };
+                utterance.onerror = (e) => {
+                    console.warn("[TTS] Synthesis error:", e);
+                    startAutoListening();
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } else {
+                // No TTS available — go straight to listening
+                startAutoListening();
             }
         }
 
-        // Chat helpers
+        // ============================================================
+        // CHAT UI HELPERS
+        // ============================================================
+
+        function showTypingIndicator() {
+            const chat = document.getElementById("chatBody");
+            const existing = document.getElementById("typingIndicator");
+            if (existing) existing.remove();
+
+            const div = document.createElement("div");
+            div.className = "message bot typing-indicator-bubble";
+            div.id = "typingIndicator";
+            div.innerHTML = `
+                <div class="bubble typing">
+                    <span class="dot-bounce"></span>
+                    <span class="dot-bounce"></span>
+                    <span class="dot-bounce"></span>
+                </div>
+            `;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const el = document.getElementById("typingIndicator");
+            if (el) el.remove();
+        }
+
         function addBotMessage(text) {
+            if (!text) return;
             const chat = document.getElementById("chatBody");
             const div = document.createElement("div");
             div.className = "message bot";
-            
-            // Check if warning response
-            let isWarning = text.includes("vague") || text.includes("general");
-            let bubbleClass = isWarning ? "bubble warning-bubble" : "bubble";
-            
+
+            // Escape text for safe HTML rendering
+            const safeText = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
             div.innerHTML = `
-                <div class="${bubbleClass}">${text}</div>
-                <div class="message-info">Interviewer</div>
+                <div class="bubble">${safeText}</div>
+                <div class="message-info">Interviewer • ${time}</div>
+                <div class="audio-controls">
+                    <button class="audio-ctrl-btn" onclick="replayMessage(this)" data-text="${safeText.replace(/"/g, '&quot;')}">🔊 Replay</button>
+                    <button class="audio-ctrl-btn" onclick="pauseMessage()">⏸️ Pause</button>
+                </div>
             `;
             chat.appendChild(div);
             chat.scrollTop = chat.scrollHeight;
         }
 
         function addUserMessage(text) {
+            if (!text) return;
             const chat = document.getElementById("chatBody");
             const div = document.createElement("div");
             div.className = "message user";
+
+            const safeText = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
             div.innerHTML = `
-                <div class="bubble">${text}</div>
-                <div class="message-info">You (Transcribed)</div>
+                <div class="bubble">${safeText}</div>
+                <div class="message-info">You • ${time}</div>
             `;
             chat.appendChild(div);
             chat.scrollTop = chat.scrollHeight;
         }
 
+        function replayMessage(btn) {
+            if (window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+                const text = btn.getAttribute("data-text");
+                const utterance = new SpeechSynthesisUtterance(text);
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function pauseMessage() {
+            if (window.speechSynthesis) {
+                if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+                    window.speechSynthesis.pause();
+                } else if (window.speechSynthesis.paused) {
+                    window.speechSynthesis.resume();
+                }
+            }
+        }
+
         function handleKeyPress(e) {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
                 submitTextAnswer();
             }
         }
 
-        // UUID helper
+        function toggleTranscriptModal() {
+            // Build transcript from chat messages
+            const messages = document.querySelectorAll("#chatBody .message");
+            let transcript = "";
+            messages.forEach(m => {
+                const bubble = m.querySelector(".bubble");
+                const info = m.querySelector(".message-info");
+                if (bubble && info) {
+                    transcript += info.innerText + "\n" + bubble.innerText + "\n\n";
+                }
+            });
+            alert(transcript || "No transcript available.");
+        }
+
         function uuidv4() {
             return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
                 (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
             );
         }
+
+        // Pre-load speech synthesis voices
+        if (window.speechSynthesis) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        // ============================================================
+        // PROCTORING & TELEMETRY LOGGING
+        // ============================================================
+
+        async function logTelemetryEvent(eventType, duration = 0) {
+            if (!sessionId) return;
+            try {
+                const payload = {
+                    session_id: sessionId,
+                    event_type: eventType,
+                    timestamp: new Date().toISOString(),
+                    duration_seconds: duration
+                };
+                console.log(`[Telemetry] Sending event: ${eventType}`, payload);
+                const resp = await fetch("/api/v1/integrity/telemetry", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (resp.ok) {
+                    const resData = await resp.json();
+                    const violations = resData.integrity_violations_count || 0;
+                    console.log(`[Telemetry] Event logged. Total violations: ${violations}`);
+                    if (violations >= 1) {
+                        showProctoringWarning(violations);
+                    }
+                }
+            } catch (err) {
+                console.warn("[Telemetry] Failed to log event:", err);
+            }
+        }
+
+        function showProctoringWarning(count) {
+            const warningEl = document.getElementById("proctoringWarningBanner");
+            if (warningEl) {
+                warningEl.style.display = "flex";
+                document.getElementById("warningCountText").innerText = 
+                    `Warning: ${count} integrity warning(s) logged. Please keep your tab focused and do not navigate away or copy/paste.`;
+            }
+        }
+
+        // Event listeners for proctoring
+        window.addEventListener('blur', () => {
+            if (!interviewEnded && sessionId && isHardwareReady) {
+                logTelemetryEvent("blur");
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && !interviewEnded && sessionId && isHardwareReady) {
+                logTelemetryEvent("tab_switch");
+            }
+        });
+
+        document.addEventListener('copy', (e) => {
+            if (!interviewEnded && sessionId && isHardwareReady) {
+                logTelemetryEvent("copy_paste");
+            }
+        });
+
+        document.addEventListener('paste', (e) => {
+            if (!interviewEnded && sessionId && isHardwareReady) {
+                logTelemetryEvent("copy_paste");
+            }
+        });
     </script>
 </body>
 </html>

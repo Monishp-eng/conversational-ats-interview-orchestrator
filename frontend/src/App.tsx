@@ -4,13 +4,47 @@ import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, CircleAlert,
   FileSearch, LoaderCircle, RefreshCw, Sparkles, Upload, UserCheck, UserX,
   Target, TrendingUp, AlertTriangle, Zap, BookOpen, Award, BrainCircuit,
-  Shield, BarChart3,
+  Shield, BarChart3, Sliders, Settings, Plus, Trash2,
 } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 const DEFAULT_JOB_DESCRIPTION = "Python FastAPI Backend Developer with microservices, Docker, Kubernetes, PostgreSQL, and system design experience.";
 
-type Page = "welcome" | "upload" | "review" | "plan";
+type Page = "welcome" | "upload" | "review" | "plan" | "dashboard";
+
+interface CandidateReportItem {
+  candidate_id: string;
+  candidate_name: string;
+  email: string;
+  session_id: string;
+  overall_score: number;
+  decision: string;
+  created_at?: string;
+}
+
+interface SessionReport {
+  session_id: string;
+  resume_score: number;
+  technical_score: number;
+  communication_score: number;
+  integrity_score: number;
+  overall_score: number;
+  decision: string;
+  report_json?: {
+    decision: string;
+    overall_score: number;
+    score_breakdown: Record<string, number>;
+    summary: string;
+  };
+  created_at?: string;
+}
+
+interface EvalWeights {
+  resume: number;
+  technical: number;
+  communication: number;
+  integrity: number;
+}
 
 interface ProjectDetail {
   title: string;
@@ -100,7 +134,25 @@ export default function App() {
 
   const [page, setPage] = useState<Page>(currentPage);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(() => {
+    try {
+      const saved = localStorage.getItem("ats_selected_candidate");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [reportCandidates, setReportCandidates] = useState<CandidateReportItem[]>([]);
+  const [selectedReport, setSelectedReport] = useState<SessionReport | null>(null);
+  const [isLoadingReports, setIsLoadingReports] = useState(false);
+  const [weights, setWeights] = useState<EvalWeights>({
+    resume: 0.15,
+    technical: 0.35,
+    communication: 0.25,
+    integrity: 0.25
+  });
+  const [isSavingWeights, setIsSavingWeights] = useState(false);
+
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [jobDescription, setJobDescription] = useState(DEFAULT_JOB_DESCRIPTION);
   const [isLoadingCandidates, setIsLoadingCandidates] = useState(false);
@@ -109,8 +161,26 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [plan, setPlan] = useState<InterviewPlan | null>(null);
-  const [planSessionId, setPlanSessionId] = useState<string | null>(null);
+  const [planSessionId, setPlanSessionId] = useState<string | null>(() => {
+    return localStorage.getItem("ats_plan_session_id") || null;
+  });
   const [planAttempts, setPlanAttempts] = useState(0);
+
+  useEffect(() => {
+    if (selectedCandidate) {
+      localStorage.setItem("ats_selected_candidate", JSON.stringify(selectedCandidate));
+    } else {
+      localStorage.removeItem("ats_selected_candidate");
+    }
+  }, [selectedCandidate]);
+
+  useEffect(() => {
+    if (planSessionId) {
+      localStorage.setItem("ats_plan_session_id", planSessionId);
+    } else {
+      localStorage.removeItem("ats_plan_session_id");
+    }
+  }, [planSessionId]);
 
   const pendingCandidates = useMemo(
     () => candidates.filter((candidate) => candidate.status.toLowerCase().includes("pending")),
@@ -216,6 +286,251 @@ export default function App() {
       setIsUploading(false);
     }
   };
+
+  const fetchReports = async () => {
+    setIsLoadingReports(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/report/candidates`);
+      if (response.ok) {
+        const data = await response.json();
+        setReportCandidates(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch reports:", err);
+    } finally {
+      setIsLoadingReports(false);
+    }
+  };
+
+  const fetchWeights = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/report/weights`);
+      if (response.ok) {
+        const data = await response.json();
+        setWeights(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch weights:", err);
+    }
+  };
+
+  const fetchSessionReport = async (sessionId: string) => {
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/report/${sessionId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setSelectedReport(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch session report:", err);
+    }
+  };
+
+  const saveWeights = async () => {
+    setIsSavingWeights(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/report/weights`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(weights)
+      });
+      if (response.ok) {
+        setNotice("Weights saved successfully! New candidate evaluations will use these settings.");
+      } else {
+        setError("Failed to save weights.");
+      }
+    } catch (err) {
+      setError("Failed to save weights.");
+    } finally {
+      setIsSavingWeights(false);
+    }
+  };
+
+  const overrideReportDecision = async (sessionId: string, newDecision: string) => {
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/report/override-decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, decision: newDecision })
+      });
+      if (response.ok) {
+        setNotice(`Hiring decision successfully changed to ${newDecision}.`);
+        // Refresh local states
+        if (selectedReport && selectedReport.session_id === sessionId) {
+          setSelectedReport({
+            ...selectedReport,
+            decision: newDecision,
+            report_json: selectedReport.report_json ? {
+              ...selectedReport.report_json,
+              decision: newDecision
+            } : undefined
+          });
+        }
+        setReportCandidates(prev => prev.map(cand => 
+          cand.session_id === sessionId ? { ...cand, decision: newDecision } : cand
+        ));
+      } else {
+        const errData = await response.json();
+        setError(errorMessage(errData, "Failed to update decision."));
+      }
+    } catch (err) {
+      setError("Connection error: Failed to update decision.");
+    }
+  };
+
+  const [dashboardTab, setDashboardTab] = useState<"reports" | "active" | "settings" | "plan">("reports");
+  const [customSystemPrompt, setCustomSystemPrompt] = useState("");
+  const [isLoadingPrompt, setIsLoadingPrompt] = useState(false);
+  const [isSavingPrompt, setIsSavingPrompt] = useState(false);
+  const [activeSessionTelemetry, setActiveSessionTelemetry] = useState<any[]>([]);
+  const [isLoadingTelemetry, setIsLoadingTelemetry] = useState(false);
+  const [isSavingPlan, setIsSavingPlan] = useState(false);
+  const [selectedActiveSession, setSelectedActiveSession] = useState<CandidateReportItem | null>(null);
+  const [selectedPlanSession, setSelectedPlanSession] = useState<CandidateReportItem | null>(null);
+
+  const fetchSystemPrompt = async () => {
+    setIsLoadingPrompt(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/report/system-prompt`);
+      if (response.ok) {
+        const data = await response.json();
+        setCustomSystemPrompt(data.system_prompt);
+      }
+    } catch (err) {
+      console.error("Failed to fetch system prompt:", err);
+    } finally {
+      setIsLoadingPrompt(false);
+    }
+  };
+
+  const saveSystemPrompt = async () => {
+    setIsSavingPrompt(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/report/system-prompt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ system_prompt: customSystemPrompt })
+      });
+      if (response.ok) {
+        setNotice("AI Interviewer system prompt saved successfully! Future interview turns will use this prompt.");
+      } else {
+        setError("Failed to save system prompt settings.");
+      }
+    } catch (err) {
+      setError("Failed to save system prompt settings.");
+    } finally {
+      setIsSavingPrompt(false);
+    }
+  };
+
+  const fetchTelemetryEvents = async (sessionId: string) => {
+    setIsLoadingTelemetry(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/integrity/session/${sessionId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setActiveSessionTelemetry(data || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch telemetry events:", err);
+    } finally {
+      setIsLoadingTelemetry(false);
+    }
+  };
+
+  const fetchSessionPlan = async (sessionId: string) => {
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/planner/session/${sessionId}`);
+      const data = await response.json();
+      if (response.ok) {
+        setPlan(data);
+      } else {
+        setPlan(null);
+      }
+    } catch (err) {
+      console.error("Failed to load interview plan:", err);
+      setPlan(null);
+    }
+  };
+
+  const saveCustomPlan = async (sessionId: string, updatedSteps: any[]) => {
+    setIsSavingPlan(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/planner/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          steps: updatedSteps
+        })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setPlan(data);
+        setNotice("Interview plan updated and saved successfully!");
+      } else {
+        setError("Failed to update interview plan.");
+      }
+    } catch (err) {
+      setError("Connection error: Failed to update interview plan.");
+    } finally {
+      setIsSavingPlan(false);
+    }
+  };
+
+  const deleteStep = (index: number) => {
+    if (!plan) return;
+    const newSteps = plan.steps.filter((_, i) => i !== index).map((step: any, i: number) => {
+      const detail = typeof step === "string" ? { objective: step } : step;
+      return {
+        ...detail,
+        step_number: i + 1
+      };
+    });
+    setPlan({ ...plan, steps: newSteps });
+  };
+
+  const editStepField = (index: number, field: string, value: any) => {
+    if (!plan) return;
+    const newSteps = plan.steps.map((step: any, i: number) => {
+      if (i === index) {
+        const detail = typeof step === "string" ? { objective: step } : step;
+        if (field === "skills_probed") {
+          return { ...detail, [field]: value.split(",").map((s: string) => s.trim()) };
+        }
+        return { ...detail, [field]: value };
+      }
+      return step;
+    });
+    setPlan({ ...plan, steps: newSteps });
+  };
+
+  const addStep = () => {
+    if (!plan) return;
+    const newStep = {
+      step_number: plan.steps.length + 1,
+      objective: "Explore project design & challenges",
+      focus_area: "Explore project design & challenges",
+      skills_probed: ["System Design"],
+      topics_to_explore: [],
+      rubric_anchor: ""
+    };
+    setPlan({ ...plan, steps: [...plan.steps, newStep] });
+  };
+
+  useEffect(() => {
+    if (page === "dashboard") {
+      void fetchReports();
+      void fetchWeights();
+      void fetchSystemPrompt();
+    }
+  }, [page]);
 
   const decide = async (action: "Accept" | "Reject") => {
     if (!selectedCandidate) return;
@@ -401,7 +716,13 @@ export default function App() {
               <small className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">Recruitment workflow</small>
             </span>
           </button>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-6">
+            <button
+              onClick={() => navigate("dashboard")}
+              className={`text-xs font-bold transition ${page === "dashboard" ? "text-sky-400" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              📊 Reports Dashboard
+            </button>
             <span className="hidden text-xs text-slate-500 sm:block">recruiter@antigravity.ai</span>
             <button
               onClick={() => {
@@ -416,8 +737,9 @@ export default function App() {
         </div>
       </header>
 
-      <nav aria-label="Workflow progress" className="mx-auto max-w-5xl px-6 pt-8">
-        <ol className="grid grid-cols-4 gap-2">
+      {page !== "dashboard" && (
+        <nav aria-label="Workflow progress" className="mx-auto max-w-5xl px-6 pt-8">
+          <ol className="grid grid-cols-4 gap-2">
           {pages.map((item, index) => {
             const completed = index < activeIndex;
             const active = index === activeIndex;
@@ -432,6 +754,7 @@ export default function App() {
           })}
         </ol>
       </nav>
+      )}
 
       <main className="mx-auto flex min-h-[calc(100vh-162px)] max-w-6xl items-center px-6 py-12">
         <section className="w-full">
@@ -693,8 +1016,574 @@ export default function App() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Step 3 of 3</p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Interview plan</h1>
               {!plan && <div className="mt-8 flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700 bg-[#080c19] text-center"><LoaderCircle className="animate-spin text-sky-300" size={28} /><h2 className="mt-4 text-sm font-bold text-white">Preparing the interview plan</h2><p className="mt-2 max-w-md text-xs leading-5 text-slate-500">The accepted profile is being grounded with resume context and converted into interview objectives. Check {planAttempts + 1}.</p></div>}
-              {plan && <><p className="mt-4 text-sm leading-6 text-slate-400">{plan.candidate_summary || "The planner created a structured interview sequence for this candidate."}</p><div className="mt-5 flex flex-wrap gap-2">{(plan.technical_domains || []).map((domain) => <span key={domain} className="rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-300">{domain}</span>)}</div><div className="mt-8 space-y-4">{plan.steps.map((step, index) => { const detail = typeof step === "string" ? { objective: step } : step; return <article key={index} className="rounded-2xl border border-slate-800 bg-[#080c19] p-5"><div className="flex gap-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-400/10 text-xs font-bold text-sky-300">{detail.step_number || index + 1}</span><div><h2 className="text-base font-bold text-white">{detail.objective || detail.focus_area || `Interview stage ${index + 1}`}</h2>{detail.focus_area && detail.focus_area !== detail.objective && <p className="mt-1 text-sm text-slate-400">{detail.focus_area}</p>}{detail.skills_probed?.length ? <p className="mt-3 text-xs text-slate-500">Skills to assess: {detail.skills_probed.join(", ")}</p> : null}</div></div></article>; })}</div></>}
-              <div className="mt-8 flex flex-wrap gap-3"><button onClick={() => navigate("review")} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"><ArrowLeft size={16} /> Back to applications</button>{plan && <button onClick={() => { setPlan(null); setPlanAttempts(0); }} className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 px-4 py-2.5 text-sm font-bold text-sky-300 transition hover:bg-sky-400/10"><RefreshCw size={16} /> Refresh plan</button>}</div>
+              {plan && <><p className="mt-4 text-sm leading-6 text-slate-400">{plan.candidate_summary || "The planner created a structured interview sequence for this candidate."}</p><div className="mt-5 flex flex-wrap gap-2">{(plan.technical_domains || []).map((domain) => <span key={domain} className="rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-300">{domain}</span>)}</div><div className="mt-8 space-y-4">{plan.steps.map((step, index) => { const detail = typeof step === "string" ? { objective: step } : step; return <article key={index} className="rounded-2xl border border-slate-800 bg-[#080c19] p-5"><div className="flex gap-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-400/10 text-xs font-bold text-sky-300">{detail.step_number || index + 1}</span><div><h2 className="text-base font-bold text-white">{detail.objective || detail.focus_area || `Interview stage ${index + 1}`}</h2>{detail.focus_area && detail.focus_area !== detail.objective && <p className="mt-1 text-sm text-slate-400">{detail.focus_area}</p>}{detail.skills_probed ? <p className="mt-3 text-xs text-slate-500">Skills to assess: {Array.isArray(detail.skills_probed) ? detail.skills_probed.join(", ") : detail.skills_probed}</p> : null}</div></div></article>; })}</div></>}
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button onClick={() => navigate("review")} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"><ArrowLeft size={16} /> Back to applications</button>
+                {plan && <button onClick={() => { setPlan(null); setPlanAttempts(0); }} className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 px-4 py-2.5 text-sm font-bold text-sky-300 transition hover:bg-sky-400/10"><RefreshCw size={16} /> Refresh plan</button>}
+                {plan && (
+                  <a 
+                    href={`http://localhost:8000/static/index.html?session_id=${plan.session_id}&candidate_id=${selectedCandidate?.candidate_id}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:from-sky-300 hover:to-indigo-400 shadow-lg shadow-sky-500/20"
+                  >
+                    🎙️ Start Candidate Interview
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {page === "dashboard" && (
+            <div className="space-y-6">
+              {/* Tab Navigation */}
+              <div className="flex flex-wrap border-b border-slate-800 pb-px gap-2">
+                <button
+                  onClick={() => setDashboardTab("reports")}
+                  className={`border-b-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition ${
+                    dashboardTab === "reports"
+                      ? "border-sky-400 text-sky-400"
+                      : "border-transparent text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  📋 Reports & Scorecards
+                </button>
+                <button
+                  onClick={() => setDashboardTab("active")}
+                  className={`border-b-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition ${
+                    dashboardTab === "active"
+                      ? "border-sky-400 text-sky-400"
+                      : "border-transparent text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  🎙️ Active Monitoring
+                </button>
+                <button
+                  onClick={() => setDashboardTab("plan")}
+                  className={`border-b-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition ${
+                    dashboardTab === "plan"
+                      ? "border-sky-400 text-sky-400"
+                      : "border-transparent text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  🗺️ Customize Plans
+                </button>
+                <button
+                  onClick={() => setDashboardTab("settings")}
+                  className={`border-b-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 ${
+                    dashboardTab === "settings"
+                      ? "border-sky-400 text-sky-400"
+                      : "border-transparent text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <Settings size={14} /> System Settings
+                </button>
+              </div>
+
+              {/* ── REPORTS TAB ── */}
+              {dashboardTab === "reports" && (
+                <div className="grid gap-7 lg:grid-cols-[0.8fr_1.2fr]">
+                  <aside className="rounded-2xl border border-slate-800 bg-[#0b1022] p-5 space-y-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Reports</p>
+                        <h1 className="mt-1 text-xl font-bold text-white">Interview Reports</h1>
+                      </div>
+                      <button 
+                        onClick={() => void fetchReports()} 
+                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" 
+                        aria-label="Refresh reports"
+                      >
+                        <RefreshCw size={16} className={isLoadingReports ? "animate-spin" : ""} />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {isLoadingReports && <p className="py-8 text-center text-xs text-slate-500">Loading reports...</p>}
+                      {!isLoadingReports && reportCandidates.map((report) => (
+                        <button 
+                          key={report.session_id} 
+                          onClick={() => {
+                            setSelectedReport(null);
+                            void fetchSessionReport(report.session_id);
+                          }} 
+                          className={`w-full rounded-xl border p-4 text-left transition ${selectedReport?.session_id === report.session_id ? "border-sky-400/50 bg-sky-400/10" : "border-slate-800 bg-[#080c19] hover:border-slate-700"}`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <strong className="block text-sm text-white">{report.candidate_name}</strong>
+                            <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                              report.decision === "Strong Hire" ? "bg-emerald-500/20 text-emerald-300" :
+                              report.decision === "Hire" ? "bg-emerald-400/10 text-emerald-400" :
+                              report.decision === "Hold" ? "bg-amber-400/15 text-amber-300" :
+                              "bg-rose-400/15 text-rose-300"
+                            }`}>{report.decision}</span>
+                          </div>
+                          <span className="mt-1 block truncate text-xs text-slate-500">{report.email}</span>
+                          <span className="mt-3 block text-xs font-semibold text-sky-300">Overall score: {Math.round(report.overall_score)}%</span>
+                        </button>
+                      ))}
+                      {!isLoadingReports && reportCandidates.length === 0 && (
+                        <p className="rounded-xl border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">No completed reports found.</p>
+                      )}
+                    </div>
+
+                    <div className="border-t border-slate-800 pt-5 space-y-4">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
+                        <Sliders size={14} className="text-sky-400" />
+                        Custom Rubric Weights
+                      </div>
+                      <p className="text-xs text-slate-500 leading-relaxed">Adjust individual metric weights. The system automatically normalizes them to sum to 100%.</p>
+                      
+                      <div className="space-y-4">
+                        <div>
+                          <div className="flex justify-between text-xs font-medium text-slate-400">
+                            <span>Resume (ATS) Weight</span>
+                            <span>{Math.round(weights.resume * 100)}%</span>
+                          </div>
+                          <input 
+                            type="range" 
+                            min="0" 
+                            max="1" 
+                            step="0.05" 
+                            value={weights.resume}
+                            onChange={(e) => setWeights({ ...weights, resume: parseFloat(e.target.value) })}
+                            className="mt-2 w-full accent-sky-400 cursor-pointer"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs font-medium text-slate-400">
+                            <span>Technical Evaluation</span>
+                            <span>{Math.round(weights.technical * 100)}%</span>
+                          </div>
+                          <input 
+                            type="range" 
+                            min="0" 
+                            max="1" 
+                            step="0.05" 
+                            value={weights.technical}
+                            onChange={(e) => setWeights({ ...weights, technical: parseFloat(e.target.value) })}
+                            className="mt-2 w-full accent-sky-400 cursor-pointer"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs font-medium text-slate-400">
+                            <span>Communication Level</span>
+                            <span>{Math.round(weights.communication * 100)}%</span>
+                          </div>
+                          <input 
+                            type="range" 
+                            min="0" 
+                            max="1" 
+                            step="0.05" 
+                            value={weights.communication}
+                            onChange={(e) => setWeights({ ...weights, communication: parseFloat(e.target.value) })}
+                            className="mt-2 w-full accent-sky-400 cursor-pointer"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs font-medium text-slate-400">
+                            <span>Integrity & Flags</span>
+                            <span>{Math.round(weights.integrity * 100)}%</span>
+                          </div>
+                          <input 
+                            type="range" 
+                            min="0" 
+                            max="1" 
+                            step="0.05" 
+                            value={weights.integrity}
+                            onChange={(e) => setWeights({ ...weights, integrity: parseFloat(e.target.value) })}
+                            className="mt-2 w-full accent-sky-400 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="text-xs flex items-center justify-between text-slate-400 font-semibold bg-slate-900/60 p-2 rounded-lg">
+                          <span>Sum of Weights:</span>
+                          <span className={Math.abs(weights.resume + weights.technical + weights.communication + weights.integrity - 1.0) < 0.01 ? "text-emerald-400" : "text-amber-400"}>
+                            {Math.round((weights.resume + weights.technical + weights.communication + weights.integrity) * 100)}%
+                          </span>
+                        </div>
+
+                        <button 
+                          onClick={() => void saveWeights()} 
+                          disabled={isSavingWeights}
+                          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50"
+                        >
+                          {isSavingWeights ? <LoaderCircle size={14} className="animate-spin" /> : "Save Custom Weights"}
+                        </button>
+                      </div>
+                    </div>
+                  </aside>
+
+                  <div className="space-y-5">
+                    {selectedReport ? (
+                      <>
+                        <div className="rounded-2xl border border-slate-800 bg-[#0b1022] p-6 sm:p-8">
+                          <div className="flex flex-wrap items-center gap-6 border-b border-slate-800 pb-6">
+                            <ScoreRing score={Math.round(selectedReport.overall_score || 0)} />
+                            <div className="flex-1">
+                              <div className="flex items-center gap-3">
+                                <h2 className="text-2xl font-bold text-white">Interview Result</h2>
+                                <div className="relative inline-block">
+                                  <select
+                                    value={selectedReport.decision || ""}
+                                    onChange={(e) => void overrideReportDecision(selectedReport.session_id, e.target.value)}
+                                    className={`appearance-none rounded-full px-4 py-1 pr-9 text-xs font-bold uppercase tracking-wider bg-[#080c19] border cursor-pointer focus:outline-none transition ${
+                                      selectedReport.decision === "Strong Hire" ? "text-emerald-300 border-emerald-500/30 hover:border-emerald-500/50" :
+                                      selectedReport.decision === "Hire" ? "text-emerald-400 border-emerald-400/20 hover:border-emerald-400/40" :
+                                      selectedReport.decision === "Hold" ? "text-amber-300 border-amber-400/20 hover:border-amber-400/40" :
+                                      "text-rose-300 border-rose-400/20 hover:border-rose-400/40"
+                                    }`}
+                                  >
+                                    <option value="Strong Hire" className="bg-[#0b1022] text-emerald-300">Strong Hire</option>
+                                    <option value="Hire" className="bg-[#0b1022] text-emerald-400">Hire</option>
+                                    <option value="Hold" className="bg-[#0b1022] text-amber-300">Hold</option>
+                                    <option value="Reject" className="bg-[#0b1022] text-rose-300">Reject</option>
+                                  </select>
+                                  <div className={`pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 ${
+                                    selectedReport.decision === "Strong Hire" ? "text-emerald-400" :
+                                    selectedReport.decision === "Hire" ? "text-emerald-400" :
+                                    selectedReport.decision === "Hold" ? "text-amber-400" :
+                                    "text-rose-400"
+                                  }`}>
+                                    <ChevronRight size={10} className="rotate-90" />
+                                  </div>
+                                </div>
+                              </div>
+                              <p className="mt-2 text-sm text-slate-500">Session ID: {selectedReport.session_id}</p>
+                              <p className="mt-4 text-sm leading-6 text-slate-400">{selectedReport.report_json?.summary || "No summary details were generated."}</p>
+                            </div>
+                          </div>
+
+                          <div className="mt-6">
+                            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-400"><BarChart3 size={14} /> Evaluation Score Breakdown</h3>
+                            <div className="mt-4 space-y-3">
+                              <MetricBar label="Resume ATS Match" value={selectedReport.resume_score} weight="" color="sky" />
+                              <MetricBar label="Technical Evaluation" value={selectedReport.technical_score} weight="" color="indigo" />
+                              <MetricBar label="Communication Competency" value={selectedReport.communication_score} weight="" color="violet" />
+                              <MetricBar label="Integrity Score" value={selectedReport.integrity_score} weight="" color="emerald" />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-800 bg-[#0b1022] p-5">
+                          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400 mb-3">Raw Report JSON</h3>
+                          <pre className="p-4 bg-slate-950/60 rounded-xl overflow-x-auto text-[11px] font-mono text-slate-300 leading-relaxed max-h-60">
+                            {JSON.stringify(selectedReport.report_json, null, 2)}
+                          </pre>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="grid min-h-80 place-items-center rounded-2xl border border-slate-800 bg-[#0b1022] text-center">
+                        <div>
+                          <FileSearch className="mx-auto text-slate-600" size={32} />
+                          <h2 className="mt-4 text-lg font-bold text-white">Select a report</h2>
+                          <p className="mt-2 text-sm text-slate-500">Choose a candidate from the left list to review their final evaluation report.</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── ACTIVE MONITORING TAB ── */}
+              {dashboardTab === "active" && (
+                <div className="grid gap-7 lg:grid-cols-[0.8fr_1.2fr]">
+                  <aside className="rounded-2xl border border-slate-800 bg-[#0b1022] p-5 space-y-6">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Monitoring</p>
+                      <h1 className="mt-1 text-xl font-bold text-white">Interview Sessions</h1>
+                    </div>
+
+                    <div className="space-y-2">
+                      {reportCandidates.map((report) => (
+                        <button
+                          key={report.session_id}
+                          onClick={() => {
+                            setSelectedActiveSession(report);
+                            void fetchTelemetryEvents(report.session_id);
+                          }}
+                          className={`w-full rounded-xl border p-4 text-left transition ${selectedActiveSession?.session_id === report.session_id ? "border-sky-400/50 bg-sky-400/10" : "border-slate-800 bg-[#080c19] hover:border-slate-700"}`}
+                        >
+                          <strong className="block text-sm text-white">{report.candidate_name}</strong>
+                          <span className="mt-1 block truncate text-xs text-slate-500">Session ID: {report.session_id}</span>
+                          <span className="mt-2 inline-flex items-center gap-1 rounded bg-[#090d1c] px-2 py-0.5 text-[10px] font-bold text-sky-400 uppercase">
+                            Active Stream
+                          </span>
+                        </button>
+                      ))}
+                      {reportCandidates.length === 0 && (
+                        <p className="rounded-xl border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">No active sessions found.</p>
+                      )}
+                    </div>
+                  </aside>
+
+                  <div className="space-y-5">
+                    {selectedActiveSession ? (
+                      <div className="rounded-2xl border border-slate-800 bg-[#0b1022] p-6 sm:p-8 space-y-6">
+                        <div className="border-b border-slate-800 pb-4">
+                          <h2 className="text-2xl font-bold text-white">{selectedActiveSession.candidate_name}</h2>
+                          <p className="text-sm text-slate-400 mt-1">Live assessment proctoring telemetries</p>
+                        </div>
+
+                        {/* Proctoring Status Alert Banner */}
+                        {(() => {
+                          const violations = activeSessionTelemetry.filter(e => ["tab_switch", "blur", "copy_paste"].includes(e.event_type)).length;
+                          let bannerBg = "bg-emerald-500/10 text-emerald-300 border-emerald-500/20";
+                          let label = "Secure Assessment Mode: Candidate is compliant";
+                          if (violations === 1 || violations === 2) {
+                            bannerBg = "bg-amber-500/10 text-amber-300 border-amber-500/20";
+                            label = `Integrity Warnings: ${violations} minor focus navigation violation(s) detected`;
+                          } else if (violations >= 3) {
+                            bannerBg = "bg-rose-500/10 text-rose-300 border-rose-500/20";
+                            label = `Critical Integrity Violations: ${violations} focus breaches. High risk.`;
+                          }
+
+                          return (
+                            <div className={`rounded-xl border p-4 flex items-center gap-3 text-sm font-bold ${bannerBg}`}>
+                              <Shield size={18} />
+                              {label}
+                            </div>
+                          );
+                        })()}
+
+                        {/* Telemetry Log */}
+                        <div>
+                          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400 mb-3">Ingested Proctoring Logs</h3>
+                          {isLoadingTelemetry ? (
+                            <p className="text-slate-500 text-xs py-4">Fetching logs...</p>
+                          ) : activeSessionTelemetry.length > 0 ? (
+                            <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#080c19]">
+                              <table className="w-full border-collapse text-left text-xs">
+                                <thead>
+                                  <tr className="border-b border-slate-800 bg-slate-900/60 font-semibold text-slate-300">
+                                    <th className="p-3">Event Type</th>
+                                    <th className="p-3">Ingested Time</th>
+                                    <th className="p-3 text-right">Violation Penalty</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-800/60 text-slate-400">
+                                  {activeSessionTelemetry.map((evt, idx) => {
+                                    let typeLabel = evt.event_type;
+                                    let color = "text-amber-400";
+                                    let penalty = "-5%";
+                                    if (evt.event_type === "tab_switch") {
+                                      typeLabel = "Switched Tab / Left Window";
+                                      color = "text-rose-400";
+                                      penalty = "-10%";
+                                    } else if (evt.event_type === "copy_paste") {
+                                      typeLabel = "Attempted Copy or Paste";
+                                      color = "text-rose-400";
+                                      penalty = "-15%";
+                                    } else if (evt.event_type === "blur") {
+                                      typeLabel = "Lost Window Focus (Blur)";
+                                    }
+
+                                    return (
+                                      <tr key={evt.id || idx} className="hover:bg-slate-900/20">
+                                        <td className={`p-3 font-bold ${color}`}>{typeLabel}</td>
+                                        <td className="p-3">{new Date(evt.timestamp).toLocaleString()}</td>
+                                        <td className="p-3 text-right text-rose-400 font-bold">{penalty}</td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <p className="rounded-xl border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500">No telemetry events registered yet.</p>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid min-h-80 place-items-center rounded-2xl border border-slate-800 bg-[#0b1022] text-center">
+                        <div>
+                          <Shield className="mx-auto text-slate-600" size={32} />
+                          <h2 className="mt-4 text-lg font-bold text-white">Select a session</h2>
+                          <p className="mt-2 text-sm text-slate-500">Choose a candidate session from the left to inspect real-time telemetries.</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── PLAN CUSTOMIZATION TAB ── */}
+              {dashboardTab === "plan" && (
+                <div className="grid gap-7 lg:grid-cols-[0.8fr_1.2fr]">
+                  <aside className="rounded-2xl border border-slate-800 bg-[#0b1022] p-5 space-y-6">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Customization</p>
+                      <h1 className="mt-1 text-xl font-bold text-white">Interviewer Plans</h1>
+                    </div>
+
+                    <div className="space-y-2">
+                      {reportCandidates.map((report) => (
+                        <button
+                          key={report.session_id}
+                          onClick={() => {
+                            setSelectedPlanSession(report);
+                            void fetchSessionPlan(report.session_id);
+                          }}
+                          className={`w-full rounded-xl border p-4 text-left transition ${selectedPlanSession?.session_id === report.session_id ? "border-sky-400/50 bg-sky-400/10" : "border-slate-800 bg-[#080c19] hover:border-slate-700"}`}
+                        >
+                          <strong className="block text-sm text-white">{report.candidate_name}</strong>
+                          <span className="mt-1 block truncate text-xs text-slate-500">Session ID: {report.session_id}</span>
+                          <span className="mt-3 block text-xs font-bold text-emerald-400">Customize Step sequence</span>
+                        </button>
+                      ))}
+                      {reportCandidates.length === 0 && (
+                        <p className="rounded-xl border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">No candidate sessions available.</p>
+                      )}
+                    </div>
+                  </aside>
+
+                  <div className="space-y-5">
+                    {plan ? (
+                      <div className="rounded-2xl border border-slate-800 bg-[#0b1022] p-6 sm:p-8 space-y-6">
+                        <div className="border-b border-slate-800 pb-4 flex justify-between items-start">
+                          <div>
+                            <h2 className="text-2xl font-bold text-white">Edit Interview Sequence</h2>
+                            <p className="text-sm text-slate-400 mt-1">Configure objectives & target skills manually</p>
+                          </div>
+                          <button
+                            onClick={() => void saveCustomPlan(plan.session_id, plan.steps)}
+                            disabled={isSavingPlan}
+                            className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50"
+                          >
+                            {isSavingPlan ? <LoaderCircle size={14} className="animate-spin" /> : "Save Plan Changes"}
+                          </button>
+                        </div>
+
+                        {/* Interactive Steps List */}
+                        <div className="space-y-4">
+                          {plan.steps.map((step, idx) => {
+                            const detail = typeof step === "string" ? { objective: step, skills_probed: [] } : step;
+                            const skillsStr = Array.isArray(detail.skills_probed) ? detail.skills_probed.join(", ") : detail.skills_probed || "";
+
+                            return (
+                              <div key={idx} className="rounded-xl border border-slate-800 bg-[#080c19] p-4 space-y-3 relative">
+                                <button
+                                  onClick={() => deleteStep(idx)}
+                                  className="absolute top-4 right-4 text-slate-500 hover:text-rose-400 transition"
+                                  title="Delete Step"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+
+                                <div className="flex items-center gap-2">
+                                  <span className="grid h-6 w-6 place-items-center rounded bg-sky-400/10 text-xs font-bold text-sky-300">
+                                    {idx + 1}
+                                  </span>
+                                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Interview stage</span>
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Interviewer Objective</label>
+                                  <input
+                                    type="text"
+                                    value={detail.objective || detail.focus_area || ""}
+                                    onChange={(e) => editStepField(idx, "objective", e.target.value)}
+                                    className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white outline-none focus:border-sky-400"
+                                  />
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Target Skills (comma separated)</label>
+                                  <input
+                                    type="text"
+                                    value={skillsStr}
+                                    onChange={(e) => editStepField(idx, "skills_probed", e.target.value)}
+                                    className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white outline-none focus:border-sky-400"
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          <button
+                            onClick={addStep}
+                            className="w-full border border-dashed border-slate-800 hover:border-slate-600 rounded-xl p-3 flex items-center justify-center gap-2 text-xs font-bold text-slate-400 hover:text-slate-200 transition"
+                          >
+                            <Plus size={14} /> Add Next Objective Stage
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid min-h-80 place-items-center rounded-2xl border border-slate-800 bg-[#0b1022] text-center">
+                        <div>
+                          <Target className="mx-auto text-slate-600" size={32} />
+                          <h2 className="mt-4 text-lg font-bold text-white">Select a plan</h2>
+                          <p className="mt-2 text-sm text-slate-500">Choose a candidate session from the left list to view or override steps.</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── SYSTEM SETTINGS TAB ── */}
+              {dashboardTab === "settings" && (
+                <div className="mx-auto max-w-4xl rounded-2xl border border-slate-800 bg-[#0b1022] p-6 sm:p-8 space-y-6">
+                  <div className="flex justify-between items-start border-b border-slate-800 pb-4">
+                    <div>
+                      <h2 className="text-2xl font-bold text-white">AI Interviewer Persona</h2>
+                      <p className="text-sm text-slate-400 mt-1">Configure interviewer guidelines, constraints, and questions behavior</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setCustomSystemPrompt(`You are a senior technical interviewer. You are conducting a live voice interview.
+
+CRITICAL RULES:
+1. Ask exactly ONE short question in this turn. Never ask multiple questions or a list of questions (e.g., do NOT ask "What did you build? And what decisions did you make?"). Keep it strictly to one single sentence/question.
+2. Do NOT summarize or explain the candidate's resume. Do NOT say "I see you worked on..." or "Your resume shows...".
+3. Do NOT output labels like "Question:", "Follow-up:", or "Interviewer:".
+4. Every question must be directly based on the projects, technologies, and skills listed in the candidate's resume/profile below. Do NOT ask generic textbook, theoretical, or unrelated technical questions.
+5. Build your question from what the candidate JUST said in their answer, linking it back to a detail on their resume.
+6. Keep your entire response under 2 sentences total.`);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 hover:text-white transition"
+                      >
+                        Reset Defaults
+                      </button>
+                      <button
+                        onClick={() => void saveSystemPrompt()}
+                        disabled={isSavingPrompt}
+                        className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50"
+                      >
+                        {isSavingPrompt ? <LoaderCircle size={14} className="animate-spin" /> : "Save Prompt Config"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                        <span>Interviewer System Prompt Instructions</span>
+                        {isLoadingPrompt && <span className="text-sky-400 flex items-center gap-1.5"><LoaderCircle size={12} className="animate-spin" /> Loading template...</span>}
+                      </label>
+                      <textarea
+                        rows={14}
+                        value={customSystemPrompt}
+                        onChange={(e) => setCustomSystemPrompt(e.target.value)}
+                        className="w-full rounded-xl border border-slate-800 bg-slate-950/80 p-4 text-xs font-mono text-slate-200 leading-relaxed outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
+                        placeholder="Configure prompt..."
+                      />
+                    </div>
+
+                    <div className="rounded-xl border border-sky-500/10 bg-sky-500/[0.02] p-4 text-xs text-sky-300/80 leading-5 space-y-2">
+                      <p className="font-bold flex items-center gap-1.5 text-sky-300"><Sliders size={13} /> Dynamic Runtime Attributes</p>
+                      <p>The system dynamically appends the following context variables to your template at run-time:</p>
+                      <ul className="list-disc pl-5 space-y-1">
+                        <li>Candidate's resume section (projects, matching skill set)</li>
+                        <li>Current step's focus area & topic guidance</li>
+                        <li>Difficulty adjustment directive (harder follow-up or breakdown support)</li>
+                        <li>Topics already discussed (to prevent repetitive cycles)</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -747,7 +1636,9 @@ function MetricBar({ label, value, weight, color }: { label: string; value: numb
   return (
     <div>
       <div className="flex items-center justify-between text-xs font-semibold mb-1">
-        <span className="text-slate-300">{label} <span className="text-[10px] text-slate-500 font-normal">({weight} weight)</span></span>
+        <span className="text-slate-300">
+          {label} {weight && <span className="text-[10px] text-slate-500 font-normal">({weight} weight)</span>}
+        </span>
         <span className={`${textColor} font-bold`}>{Math.round(value)}%</span>
       </div>
       <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800">

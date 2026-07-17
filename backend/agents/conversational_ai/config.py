@@ -26,11 +26,11 @@ class ConversationalAISettings(BaseSettings):
     )
 
     MODEL_SERVER_URL: str = Field(
-        default="http://10.11.58.35:11434",
+        default="http://localhost:11434",
         description="Remote Linux LLM server URL",
     )
     MODEL_NAME: str = Field(
-        default="gemma3:4b",
+        default="qwen2.5:0.5b",
         description="Ollama model name",
     )
     WHISPER_SERVER_URL: str = Field(

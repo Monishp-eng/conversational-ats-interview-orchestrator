@@ -103,3 +103,91 @@ Respond with a raw JSON object. Do not include markdown formatting, backticks, o
         # Substantive answer, reset vagueness warning count
         state.vagueness_warnings_count = 0
         return False, False, None
+
+    @classmethod
+    def check_unrelated_response(cls, candidate_answer: str) -> dict:
+        """
+        Checks if candidate response is unrelated/off-topic to the professional technical interview.
+        """
+        ans_clean = candidate_answer.strip().strip(".").strip()
+        ans_lower = ans_clean.lower()
+        
+        # Simple common countries list for instant/fallback detection
+        common_regions = {
+            "pakistan", "india", "bangladesh", "nepal", "sri lanka", "china", "usa", "america", 
+            "united states", "canada", "uk", "united kingdom", "germany", "france", "australia", 
+            "japan", "russia", "brazil", "mexico", "egypt", "south africa", "singapore", "malaysia"
+        }
+        
+        # Fast path for country names
+        words = ans_lower.split()
+        if len(words) <= 6:
+            for w in words:
+                w_clean = w.strip(",.?!")
+                if w_clean in common_regions:
+                    orig_topic = ans_clean
+                    for orig_w in candidate_answer.split():
+                        if orig_w.strip(",.?!").lower() == w_clean:
+                            orig_topic = orig_w.strip(",.?!")
+                            break
+                    return {
+                        "is_unrelated": True,
+                        "unrelated_topic": orig_topic,
+                        "category": "region"
+                    }
+
+        # Query the LLM classifier for complex off-topic responses
+        system_prompt = """You are an expert technical interviewer. Analyze the candidate's latest answer in the context of a technical/professional job interview.
+    
+Determine if the candidate's response is completely off-topic or unrelated to the interview question, the resume, or professional experience (e.g., they mention a random country, food, hobby, or non-professional topic instead of addressing the question).
+
+Examples of unrelated:
+- Candidate answers "Pakistan" when asked about their tech stack.
+- Candidate answers "I like eating pizza" when asked about projects.
+- Candidate answers "What is the weather today?"
+
+If the response is unrelated, set "is_unrelated" to true, extract the main topic of their response in "unrelated_topic" (e.g., "Pakistan", "pizza", "weather"), and determine the "category" (use "region" for countries/cities/geographical areas, or "topic" for others).
+If the response is related to the interview, technical skills, or professional experience, set "is_unrelated" to false.
+
+Respond ONLY with a raw JSON object. Do not include markdown formatting, backticks, or extra text.
+{
+  "is_unrelated": bool,
+  "unrelated_topic": string,
+  "category": "region" | "topic"
+}"""
+
+        ollama_payload = {
+            "model": settings.MODEL_NAME,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": f"Candidate's Answer: {candidate_answer}"}
+            ],
+            "stream": False,
+            "format": "json"
+        }
+        
+        ollama_api_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat"
+        
+        try:
+            logger.info(f"Querying off-topic classifier at {ollama_api_url}")
+            response = requests.post(ollama_api_url, json=ollama_payload, timeout=10)
+            response.raise_for_status()
+            
+            result = response.json()
+            content_str = result.get("message", {}).get("content", "")
+            
+            parsed_result = json.loads(content_str.strip())
+            is_unrelated = bool(parsed_result.get("is_unrelated", False))
+            unrelated_topic = parsed_result.get("unrelated_topic", "").strip()
+            category = parsed_result.get("category", "topic").strip().lower()
+            if category not in ("region", "topic"):
+                category = "topic"
+                
+            return {
+                "is_unrelated": is_unrelated,
+                "unrelated_topic": unrelated_topic,
+                "category": category
+            }
+        except Exception as e:
+            logger.error(f"Failed to check off-topic via Ollama: {e}")
+            return {"is_unrelated": False, "unrelated_topic": "", "category": "topic"}

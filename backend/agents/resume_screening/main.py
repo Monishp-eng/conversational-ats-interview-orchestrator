@@ -773,7 +773,7 @@ async def call_rag_ingest(candidate_name: str, resume_text: str, candidate_id: s
 async def call_planner_agent(candidate_id: str, job_description_id: str, session_id: str, job_description: str) -> Dict[str, Any]:
     """Calls the Interview Planner Agent on port 8000 to generate the dynamic plan."""
     try:
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        async with httpx.AsyncClient(timeout=20.0) as client:
             resp = await client.post("http://localhost:8000/api/v1/planner/create", json={
                 "candidate_id": candidate_id,
                 "job_description_id": job_description_id,
@@ -1164,7 +1164,7 @@ async def process_decision(
                 candidate_id=cand.id,
                 action="Accept",
                 session_id=existing_session.id,
-                interview_url=f"http://localhost:8080/conductor_ui.html?session_id={existing_session.id}&candidate_id={cand.id}",
+                interview_url=f"http://localhost:8000/static/index.html?session_id={existing_session.id}&candidate_id={cand.id}",
             )
 
     if payload.action == "Reject":
@@ -1214,7 +1214,7 @@ async def process_decision(
         else:
             session_id = session.id
 
-        interview_link = f"http://localhost:8080/conductor_ui.html?session_id={session_id}&candidate_id={cand.id}"
+        interview_link = f"http://localhost:8000/static/index.html?session_id={session_id}&candidate_id={cand.id}"
 
         # 3. Trigger RAG Ingestion & Planner setup sequentially in a unified background task
         background_tasks.add_task(

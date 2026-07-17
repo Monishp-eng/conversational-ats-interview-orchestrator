@@ -69,7 +69,8 @@ async def start_interview(
         "candidate_transcript": None,
         "interviewer_response": None,
         "evaluations": {},
-        "final_report": None
+        "final_report": None,
+        "notification_sent": None
     }
 
     if x_candidate_id and payload.candidate_id != x_candidate_id:

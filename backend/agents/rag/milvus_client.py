@@ -22,7 +22,8 @@ def connect():
             connections.connect(
                 alias="default",
                 host=rag_settings.MILVUS_HOST,
-                port=str(rag_settings.MILVUS_PORT)
+                port=str(rag_settings.MILVUS_PORT),
+                timeout=1.5
             )
             logger.info("Connected to Milvus successfully.")
     except Exception as e:
