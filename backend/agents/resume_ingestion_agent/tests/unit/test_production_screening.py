@@ -1,4 +1,4 @@
-import pytest
+﻿import pytest
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 from PIL import Image
@@ -94,9 +94,9 @@ def test_quality_analyzer():
     )
     res = analyzer.analyze(profile, "Alice Smith. 3 years experience. Python, Go.")
     
-    assert "overall_score" in res
-    assert res["overall_score"] >= 0.0 and res["overall_score"] <= 100.0
-    assert "formatting_consistency" in res["category_scores"]
+    assert hasattr(res, "overall_score")
+    assert res.overall_score >= 0.0 and res.overall_score <= 100.0
+    assert hasattr(res.category_scores, "formatting_consistency")
 
 def test_grammar_analyzer():
     settings = Settings()
@@ -106,9 +106,9 @@ def test_grammar_analyzer():
     text = "the candidate has double word word . spacing issues ,, and recieve a separate email."
     res = analyzer.analyze(text)
     
-    assert res["grammar_score"] < 100.0
-    assert res["issue_count"] > 0
-    assert res["confidence"] > 0.0
+    assert res.grammar_score < 100.0
+    assert res.issue_count > 0
+    assert res.confidence > 0.0
 
 def test_readability_analyzer():
     settings = Settings()
@@ -120,8 +120,8 @@ def test_readability_analyzer():
     )
     res = analyzer.analyze(text)
     
-    assert "readability_score" in res
-    assert "flesch_reading_ease" in res["metrics"]
+    assert hasattr(res, "readability_score")
+    assert hasattr(res.metrics, "flesch_reading_ease")
 
 
 # --- ATS Service Tests ---

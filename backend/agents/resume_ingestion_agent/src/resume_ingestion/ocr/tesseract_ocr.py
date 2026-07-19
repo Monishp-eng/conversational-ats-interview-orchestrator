@@ -1,4 +1,4 @@
-import structlog
+﻿import structlog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageEnhance
 from resume_ingestion.ocr.base import BaseOcr, OcrResult
@@ -6,11 +6,12 @@ from resume_ingestion.ocr.base import BaseOcr, OcrResult
 logger = structlog.get_logger()
 
 class TesseractOcr(BaseOcr):
-    def __init__(self, cmd: str = "tesseract", lang: str = "eng", psm: int = 3, dpi: int = 300):
+    def __init__(self, cmd: str = "tesseract", lang: str = "eng", psm: int = 3, dpi: int = 300, timeout: int = 30):
         self.cmd = cmd
         self.lang = lang
         self.psm = psm
         self.dpi = dpi
+        self.timeout = timeout
 
     @property
     def name(self) -> str:
@@ -47,51 +48,59 @@ class TesseractOcr(BaseOcr):
         warnings = []
         pages_text = []
         word_confidences = []
-        
+
         try:
             import pytesseract
             pytesseract.pytesseract.tesseract_cmd = self.cmd
-            
+
             ext = file_path.suffix.lower()
             if ext in [".jpg", ".jpeg", ".png"]:
                 logger.info("loading_image_directly_for_ocr", file=str(file_path))
                 img = Image.open(file_path)
                 images = [img]
+                self._process_images(images, pytesseract, pages_text, word_confidences, warnings, preprocess=True)
             else:
-                from pdf2image import convert_from_path
-                images = convert_from_path(file_path, dpi=self.dpi)
-            
-            for i, img in enumerate(images):
-                processed_img = self._preprocess(img)
-                config = f"--psm {self.psm}"
-                
-                # Run OCR to get text
-                text = pytesseract.image_to_string(processed_img, lang=self.lang, config=config)
-                pages_text.append(text)
-                
-                # Estimate OCR Confidence and word-level confidences
+                # [Phase 4.4] Page-by-page PDF conversion to bound memory
+                from pdf2image import convert_from_path, pdfinfo_from_path
+
                 try:
-                    data = pytesseract.image_to_data(processed_img, lang=self.lang, config=config, output_type=pytesseract.Output.DICT)
-                    for idx, conf_val in enumerate(data.get('conf', [])):
-                        word = data.get('text', [])[idx]
-                        # Tesseract returns -1 for blocks/lines/paragraphs, filter these out
-                        if conf_val != -1 and str(conf_val).strip() != "" and word.strip():
-                            word_confidences.append(float(conf_val))
-                except Exception as e:
-                    logger.warning("ocr_confidence_calculation_failed", page=i, error=str(e))
-            
+                    info = pdfinfo_from_path(file_path)
+                    total_pages = info.get("Pages", 1)
+                except Exception:
+                    total_pages = 1
+                    warnings.append("Could not determine PDF page count; processing as single page.")
+
+                for page_num in range(1, total_pages + 1):
+                    try:
+                        images = convert_from_path(
+                            file_path,
+                            dpi=self.dpi,
+                            first_page=page_num,
+                            last_page=page_num,
+                        )
+                        # [Phase 4.4] Apply preprocessing to PDF-derived images
+                        self._process_images(images, pytesseract, pages_text, word_confidences, warnings, preprocess=True)
+                    except Exception as e:
+                        logger.warning("ocr_page_failed", page=page_num, error=str(e))
+                        warnings.append(f"OCR failed on page {page_num}: {str(e)}")
+                    finally:
+                        # [Phase 4.4] Explicit memory release
+                        del images
+                        import gc
+                        gc.collect()
+
             # Calculations
             if word_confidences:
                 avg_word_conf = (sum(word_confidences) / len(word_confidences)) / 100.0
             else:
                 avg_word_conf = 0.8  # fallback default
-                
+
             overall_conf = avg_word_conf
             extraction_conf = avg_word_conf
-            
+
             if overall_conf < 0.6:
                 warnings.append(f"Low OCR confidence ({overall_conf:.2f}). Text extraction might be inaccurate.")
-                
+
             return OcrResult(
                 text="\n\n".join(pages_text),
                 confidence=overall_conf,
@@ -112,3 +121,34 @@ class TesseractOcr(BaseOcr):
                 engine=self.name,
                 warnings=warnings
             )
+
+    def _process_images(self, images, pytesseract, pages_text, word_confidences, warnings, preprocess=True):
+        """Process a list of images through OCR with timeout."""
+        for i, img in enumerate(images):
+            processed_img = self._preprocess(img) if preprocess else img
+            config = f"--psm {self.psm}"
+
+            # [Phase 4.3] Run OCR with timeout
+            text = pytesseract.image_to_string(
+                processed_img, lang=self.lang, config=config,
+                timeout=self.timeout
+            )
+            pages_text.append(text)
+
+            # Estimate OCR Confidence and word-level confidences
+            try:
+                data = pytesseract.image_to_data(
+                    processed_img, lang=self.lang, config=config,
+                    output_type=pytesseract.Output.DICT,
+                    timeout=self.timeout
+                )
+                for idx, conf_val in enumerate(data.get('conf', [])):
+                    word = data.get('text', [])[idx]
+                    # Tesseract returns -1 for blocks/lines/paragraphs, filter these out
+                    if conf_val != -1 and str(conf_val).strip() != "" and word.strip():
+                        word_confidences.append(float(conf_val))
+            except Exception as e:
+                logger.warning("ocr_confidence_calculation_failed", page=i, error=str(e))
+
+            # [Phase 4.4] Release image memory after processing
+            del processed_img

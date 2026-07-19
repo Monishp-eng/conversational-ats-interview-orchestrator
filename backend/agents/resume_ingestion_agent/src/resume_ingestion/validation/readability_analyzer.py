@@ -1,5 +1,6 @@
-import re
+﻿import re
 from resume_ingestion.config.settings import Settings
+from resume_ingestion.models.screening import ReadabilityAnalysis, ReadabilityMetrics
 
 class ReadabilityAnalyzer:
     def __init__(self, settings: Settings):
@@ -35,7 +36,7 @@ class ReadabilityAnalyzer:
         score = 206.835 - 1.015 * (total_words / total_sentences) - 84.6 * (total_syllables / total_words)
         return min(100.0, max(0.0, score))
 
-    def analyze(self, resume_text: str) -> dict:
+    def analyze(self, resume_text: str) -> ReadabilityAnalysis:
         words = re.findall(r'\b\w+\b', resume_text)
         sentences = re.split(r'[.!?\n]+', resume_text)
         sentences = [s.strip() for s in sentences if len(s.strip().split()) > 2]
@@ -52,7 +53,7 @@ class ReadabilityAnalyzer:
 
         # Bullet consistency check
         lines = [line.strip() for line in resume_text.split('\n') if line.strip()]
-        bullets = [line[0] for line in lines if line[0] in ['•', '-', '*', '▪', '◦', '▪']]
+        bullets = [line[0] for line in lines if line[0] in ['â€¢', '-', '*', 'â–ª', 'â—¦', 'â–ª']]
         if not bullets:
             bullet_consistency = 100.0
         else:
@@ -95,15 +96,15 @@ class ReadabilityAnalyzer:
         
         readability_conf = 1.0 if total_words > 50 else 0.5
 
-        return {
-            "readability_score": round(readability_score, 1),
-            "metrics": {
-                "flesch_reading_ease": round(flesch_score, 1),
-                "avg_sentence_length_words": round(avg_sentence_len, 1),
-                "paragraph_count": paragraph_count,
-                "avg_paragraph_length_sentences": round(avg_para_len, 1),
-                "bullet_consistency_ratio": round(bullet_consistency, 1),
-                "text_density_char_per_page": round(char_count, 1)
-            },
-            "confidence": round(readability_conf, 2)
-        }
+        return ReadabilityAnalysis(
+            readability_score=round(readability_score, 1),
+            metrics=ReadabilityMetrics(
+                flesch_reading_ease=round(flesch_score, 1),
+                avg_sentence_length_words=round(avg_sentence_len, 1),
+                paragraph_count=paragraph_count,
+                avg_paragraph_length_sentences=round(avg_para_len, 1),
+                bullet_consistency_ratio=round(bullet_consistency, 1),
+                text_density_char_per_page=round(char_count, 1)
+            ),
+            confidence=round(readability_conf, 2)
+        )

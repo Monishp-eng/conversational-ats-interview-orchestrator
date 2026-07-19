@@ -1,13 +1,14 @@
-import re
+﻿import re
 from resume_ingestion.models.candidate_profile import CandidateProfile
 from resume_ingestion.config.settings import Settings
+from resume_ingestion.models.screening import ResumeQualityAnalysis, QualityCategoryScores
 
 class QualityAnalyzer:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.weights = settings.quality_weights
 
-    def analyze(self, profile: CandidateProfile, resume_text: str) -> dict:
+    def analyze(self, profile: CandidateProfile, resume_text: str) -> ResumeQualityAnalysis:
         # formatting consistency (10%)
         # check if date ranges are consistently formatted like YYYY-MM or YYYY
         dates = re.findall(r'\b\d{4}-\d{2}\b|\b\d{4}\b', resume_text)
@@ -133,8 +134,8 @@ class QualityAnalyzer:
             "overall_presentation": cat_scores["overall_presentation"] * self.weights.overall_presentation
         }
 
-        return {
-            "overall_score": min(100.0, max(0.0, overall)),
-            "category_scores": cat_scores,
-            "weighted_breakdown": weighted_breakdown
-        }
+        return ResumeQualityAnalysis(
+            overall_score=min(100.0, max(0.0, overall)),
+            category_scores=QualityCategoryScores(**cat_scores),
+            weighted_breakdown=weighted_breakdown
+        )

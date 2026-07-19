@@ -1,4 +1,4 @@
-"""
+﻿"""
 Production-grade async HTTP client for the remote Linux GPU model server.
 Supports OpenAI-compatible /v1/chat/completions API format.
 Features: connection pooling, exponential backoff retries, timeout, health check.
@@ -82,6 +82,7 @@ class ModelClient:
         user_prompt: str,
         temperature: float = 0.0,
         max_tokens: int = 2048,
+        request_id: str = None,
     ) -> str:
         """
         Call the /v1/chat/completions endpoint on the remote model server.
@@ -109,9 +110,13 @@ class ModelClient:
                     model=self.settings.model_name,
                     path=self.settings.inference_path,
                 )
+                headers = {}
+                if request_id:
+                    headers["X-Request-ID"] = request_id
                 response = await client.post(
                     self.settings.inference_path,
                     json=payload,
+                    headers=headers,
                 )
 
                 if response.status_code != 200:

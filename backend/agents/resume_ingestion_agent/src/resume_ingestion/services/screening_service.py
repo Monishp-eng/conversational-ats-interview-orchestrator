@@ -1,15 +1,18 @@
-"""
+﻿"""
 Screening service - orchestrates the full resume screening pipeline:
 parse -> extract structure -> run quality/grammar/readability -> call ATS service -> route candidate.
 """
 from __future__ import annotations
 
+import asyncio
 import time
 import uuid
 import structlog
 from pathlib import Path
 from typing import Optional
 from PIL import Image
+
+from opentelemetry import trace
 
 from fastapi.concurrency import run_in_threadpool
 from resume_ingestion.config.settings import Settings
@@ -19,14 +22,6 @@ from resume_ingestion.models.screening import (
     ScreenResponse,
     DocumentQuality,
     DocumentQualityMetrics,
-    ATSScore,
-    GapAnalysis,
-    RoutingDecision as LegacyRoutingDecision,
-    ResumeQualityAnalysis,
-    QualityCategoryScores,
-    GrammarAnalysis,
-    ReadabilityAnalysis,
-    ReadabilityMetrics,
     SkillGapAnalysis,
     ATSScoringResult,
     RoutingOutcome
@@ -40,8 +35,13 @@ from resume_ingestion.normalization.canonicalizer import Canonicalizer
 from resume_ingestion.validation.quality_analyzer import QualityAnalyzer
 from resume_ingestion.validation.grammar_analyzer import GrammarAnalyzer
 from resume_ingestion.validation.readability_analyzer import ReadabilityAnalyzer
+from resume_ingestion.observability.metrics import (
+    SCREENING_TOTAL, ATS_SCORE_HISTOGRAM, SCREENING_DURATION,
+    ACTIVE_REQUESTS, EXTRACTION_CONFIDENCE, OCR_USAGE
+)
 
 logger = structlog.get_logger()
+tracer = trace.get_tracer("resume_ingestion.screening")
 
 class ScreeningService:
     def __init__(self, settings: Settings, resources_dir: Optional[Path] = None) -> None:
@@ -55,7 +55,7 @@ class ScreeningService:
         self.profile_assembler = ProfileAssembler(settings, resources_dir)
         
         self.quality_analyzer = QualityAnalyzer(settings)
-        self.grammar_analyzer = GrammarAnalyzer(settings)
+        self.grammar_analyzer = GrammarAnalyzer(settings, resources_dir)
         self.readability_analyzer = ReadabilityAnalyzer(settings)
 
     async def close(self) -> None:
@@ -125,12 +125,22 @@ class ScreeningService:
         structlog.contextvars.bind_contextvars(request_id=request_id, filename=filename)
         logger.info("screening_started")
 
+        # [Phase 1.4] Track active requests
+        ACTIVE_REQUESTS.inc()
+
         try:
+          with tracer.start_as_current_span("screen_resume") as root_span:
+            root_span.set_attribute("request_id", request_id)
+            root_span.set_attribute("filename", filename)
+
             # Step 1: Validate file
-            t_val_start = time.time()
-            mime_type = await run_in_threadpool(self.validator.validate_file, file_path)
-            file_hash = await run_in_threadpool(self.validator.get_file_hash, file_path)
-            validation_duration = (time.time() - t_val_start) * 1000
+            with tracer.start_as_current_span("file_validation"):
+              t_val_start = time.time()
+              mime_type = await run_in_threadpool(self.validator.validate_file, file_path)
+              file_hash = await run_in_threadpool(self.validator.get_file_hash, file_path)
+              validation_duration = (time.time() - t_val_start) * 1000
+
+            root_span.set_attribute("mime_type", mime_type)
 
             if self.validator.is_duplicate(file_hash):
                 warnings.append("This file has been processed recently. Results may be cached.")
@@ -140,10 +150,11 @@ class ScreeningService:
             warnings.extend(doc_quality.metrics.warnings)
 
             # Step 2: Parse raw text
-            t_parse_start = time.time()
-            parse_result = await run_in_threadpool(self.parser_orchestrator.parse, file_path, mime_type)
-            parsing_duration = (time.time() - t_parse_start) * 1000
-            warnings.extend(parse_result.warnings)
+            with tracer.start_as_current_span("document_parsing"):
+              t_parse_start = time.time()
+              parse_result = await run_in_threadpool(self.parser_orchestrator.parse, file_path, mime_type)
+              parsing_duration = (time.time() - t_parse_start) * 1000
+              warnings.extend(parse_result.warnings)
 
             if not parse_result.text.strip():
                 return ScreenResponse(
@@ -156,88 +167,53 @@ class ScreeningService:
             resume_text = parse_result.text
 
             # Step 3: Structured Extraction
-            t_ext_start = time.time()
-            metadata = DocumentMetadata(
-                original_filename=filename,
-                mime_type=mime_type,
-                file_size_bytes=file_path.stat().st_size,
-                file_hash=file_hash,
-                processing_duration_ms=0.0
-            )
-            profile = await run_in_threadpool(self.profile_assembler.assemble, parse_result, metadata)
-            extraction_duration = (time.time() - t_ext_start) * 1000
+            with tracer.start_as_current_span("structured_extraction"):
+              t_ext_start = time.time()
+              metadata = DocumentMetadata(
+                  original_filename=filename,
+                  mime_type=mime_type,
+                  file_size_bytes=file_path.stat().st_size,
+                  file_hash=file_hash,
+                  processing_duration_ms=0.0
+              )
+              profile = await run_in_threadpool(self.profile_assembler.assemble, parse_result, metadata)
+              extraction_duration = (time.time() - t_ext_start) * 1000
 
             # Completeness Score
             completeness_score = self._calculate_completeness(profile)
 
-            # Deterministic Analyzers: Quality, Grammar, Readability
-            t_qual_start = time.time()
-            quality_res = self.quality_analyzer.analyze(profile, resume_text)
-            quality_duration = (time.time() - t_qual_start) * 1000
-
-            t_gram_start = time.time()
-            grammar_res = self.grammar_analyzer.analyze(resume_text)
-            grammar_duration = (time.time() - t_gram_start) * 1000
-
-            t_read_start = time.time()
-            readability_res = self.readability_analyzer.analyze(resume_text)
-            readability_duration = (time.time() - t_read_start) * 1000
+            # [Phase 1.3] Deterministic Analyzers: run in parallel on threadpool
+            with tracer.start_as_current_span("quality_analysis"):
+              t_analysis_start = time.time()
+              quality_res, grammar_res, readability_res = await asyncio.gather(
+                  run_in_threadpool(self.quality_analyzer.analyze, profile, resume_text),
+                  run_in_threadpool(self.grammar_analyzer.analyze, resume_text),
+                  run_in_threadpool(self.readability_analyzer.analyze, resume_text),
+              )
+              analysis_duration = (time.time() - t_analysis_start) * 1000
 
             # Step 4: ATS Scoring & JD Matching
-            logger.info("ats_scoring_initiated", jd_length=len(req.jd_text))
-            t_ats_start = time.time()
-            ats_score, gap_analysis, routing = await self.ats_service.score(
-                profile=profile,
-                resume_text=resume_text,
-                jd_text=req.jd_text,
-            )
-            ats_duration = (time.time() - t_ats_start) * 1000
+            with tracer.start_as_current_span("ats_scoring"):
+              logger.info("ats_scoring_initiated", jd_length=len(req.jd_text))
+              t_ats_start = time.time()
+              ats_score, gap_analysis, routing = await self.ats_service.score(
+                  profile=profile,
+                  resume_text=resume_text,
+                  jd_text=req.jd_text,
+                  readability_score=readability_res.readability_score,
+                  request_id=request_id,
+              )
+              ats_duration = (time.time() - t_ats_start) * 1000
 
             detailed_scoring = ats_score.detailed_scoring
             job_match = ats_score.job_match_details
 
-            # Construct Pydantic Analysis models
-            q_scores = quality_res["category_scores"]
-            q_cat_scores = QualityCategoryScores(
-                formatting_consistency=q_scores["formatting_consistency"],
-                section_organization=q_scores["section_organization"],
-                contact_info_completeness=q_scores["contact_info_completeness"],
-                education_completeness=q_scores["education_completeness"],
-                experience_completeness=q_scores["experience_completeness"],
-                skills_coverage=q_scores["skills_coverage"],
-                project_quality=q_scores["project_quality"],
-                achievement_visibility=q_scores["achievement_visibility"],
-                resume_structure=q_scores["resume_structure"],
-                overall_presentation=q_scores["overall_presentation"]
-            )
-            resume_quality_obj = ResumeQualityAnalysis(
-                overall_score=quality_res["overall_score"],
-                category_scores=q_cat_scores,
-                weighted_breakdown=quality_res["weighted_breakdown"]
-            )
+            # [Phase 3.5] Analyzers return typed Pydantic models directly
+            resume_quality_obj = quality_res
+            grammar_obj = grammar_res
+            readability_obj = readability_res
 
-            grammar_obj = GrammarAnalysis(
-                grammar_score=grammar_res["grammar_score"],
-                issue_count=grammar_res["issue_count"],
-                confidence=grammar_res["confidence"]
-            )
-
-            r_metrics = readability_res["metrics"]
-            readability_metrics_obj = ReadabilityMetrics(
-                flesch_reading_ease=r_metrics["flesch_reading_ease"],
-                avg_sentence_length_words=r_metrics["avg_sentence_length_words"],
-                paragraph_count=r_metrics["paragraph_count"],
-                avg_paragraph_length_sentences=r_metrics["avg_paragraph_length_sentences"],
-                bullet_consistency_ratio=r_metrics["bullet_consistency_ratio"],
-                text_density_char_per_page=r_metrics["text_density_char_per_page"]
-            )
-            readability_obj = ReadabilityAnalysis(
-                readability_score=readability_res["readability_score"],
-                metrics=readability_metrics_obj,
-                confidence=readability_res["confidence"]
-            )
-
-            sg_data = getattr(ats_score, "skill_gap", {})
+            sg_data = ats_score.skill_gap or {}
             ats_scoring_obj = ATSScoringResult(
                 ats_score=ats_score.overall,
                 keyword_match=job_match.keyword_coverage,
@@ -266,6 +242,14 @@ class ScreeningService:
             )
 
             overall_duration = (time.time() - start_time) * 1000
+
+            # [Phase 1.4] Record Prometheus metrics after successful screening
+            SCREENING_TOTAL.labels(routing_status=routing.status.value).inc()
+            ATS_SCORE_HISTOGRAM.observe(ats_score.overall)
+            SCREENING_DURATION.observe(overall_duration / 1000.0)
+            EXTRACTION_CONFIDENCE.observe(profile.confidence.overall)
+            if parse_result.ocr_used:
+                OCR_USAGE.labels(engine=parse_result.ocr_engine or "unknown").inc()
             
             logger.info("screening_completed", 
                 routing_status=routing.status.value, 
@@ -276,9 +260,7 @@ class ScreeningService:
                 validation_ms=round(validation_duration, 2),
                 parsing_ms=round(parsing_duration, 2),
                 extraction_ms=round(extraction_duration, 2),
-                quality_ms=round(quality_duration, 2),
-                grammar_ms=round(grammar_duration, 2),
-                readability_ms=round(readability_duration, 2),
+                analysis_ms=round(analysis_duration, 2),
                 ats_ms=round(ats_duration, 2),
                 overall_ms=round(overall_duration, 2)
             )
@@ -299,7 +281,7 @@ class ScreeningService:
                 parser_confidence=parse_result.confidence,
                 document_quality_score=doc_quality.score,
                 resume_completeness_score=completeness_score,
-                overall_resume_score=quality_res["overall_score"],
+                overall_resume_score=quality_res.overall_score,
                 warnings=warnings,
                 processing_duration_ms=overall_duration,
                 document_quality=doc_quality,
@@ -324,3 +306,6 @@ class ScreeningService:
                 processing_duration_ms=(time.time() - start_time) * 1000,
                 warnings=warnings,
             )
+        finally:
+            # [Phase 1.4] Always decrement active request counter
+            ACTIVE_REQUESTS.dec()

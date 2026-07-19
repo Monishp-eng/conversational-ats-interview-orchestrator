@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Ingestion & Screening Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+    <!-- Animated Glow Background -->
+    <div class="bg-glow">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <div class="brand-details">
+                    <h2>Screening AI</h2>
+                    <span>Agent v2.0</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="parse">
+                    <span class="icon">🔍</span>
+                    <span>Parse Profile</span>
+                </button>
+                <button class="nav-item" data-tab="screen">
+                    <span class="icon">🎯</span>
+                    <span>Screening & Match</span>
+                </button>
+            </nav>
+
+            <div class="server-badge">
+                <div class="status-indicator">
+                    <span class="dot offline" id="status-dot"></span>
+                    <span id="server-status">Checking Status...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="content-header">
+                <div>
+                    <h1 id="page-title">Resume Parser</h1>
+                    <p id="page-subtitle" class="text-muted">Extract and structure candidate data from resumes</p>
+                </div>
+            </header>
+
+            <!-- Parse Panel -->
+            <div id="parse-tab" class="tab-content active">
+                <div class="grid-layout">
+                    <div class="glass-panel main-panel">
+                        <form id="parse-form">
+                            <div class="upload-zone" id="parse-dropzone">
+                                <input type="file" id="parse-file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+                                <div class="upload-info">
+                                    <div class="upload-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                                        </svg>
+                                    </div>
+                                    <h3>Upload Resume</h3>
+                                    <p class="text-muted">Drag & drop PDF, JPEG, or PNG (Max 5MB)</p>
+                                    <span class="file-name-display" id="parse-file-text">No file chosen</span>
+                                </div>
+                            </div>
+
+                            <div class="options-group">
+                                <label class="checkbox-toggle">
+                                    <input type="checkbox" name="enable_ocr" checked>
+                                    <span class="toggle-slider"></span>
+                                    <span class="toggle-label">Enable OCR Fallback</span>
+                                </label>
+                                <label class="checkbox-toggle">
+                                    <input type="checkbox" name="enable_llm_fallback">
+                                    <span class="toggle-slider"></span>
+                                    <span class="toggle-label">Enable LLM Enhancement</span>
+                                </label>
+                            </div>
+
+                            <button type="submit" class="submit-btn primary-btn">
+                                <span class="btn-text">Extract Candidate Data</span>
+                                <div class="loader hidden"></div>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen Panel -->
+            <div id="screen-tab" class="tab-content">
+                <div class="grid-layout">
+                    <div class="glass-panel main-panel">
+                        <form id="screen-form">
+                            <div class="upload-zone" id="screen-dropzone">
+                                <input type="file" id="screen-file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+                                <div class="upload-info">
+                                    <div class="upload-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                                        </svg>
+                                    </div>
+                                    <h3>Upload Candidate Resume</h3>
+                                    <p class="text-muted">Drag & drop PDF, JPEG, or PNG</p>
+                                    <span class="file-name-display" id="screen-file-text">No file chosen</span>
+                                </div>
+                            </div>
+
+                            <div class="form-control">
+                                <label for="jd-text">Job Description</label>
+                                <textarea id="jd-text" name="jd_text" placeholder="Paste the target job description to match against..." required minlength="10"></textarea>
+                            </div>
+
+                            <div class="options-group">
+                                <label class="checkbox-toggle">
+                                    <input type="checkbox" name="enable_ocr" checked>
+                                    <span class="toggle-slider"></span>
+                                    <span class="toggle-label">Enable OCR Fallback</span>
+                                </label>
+                            </div>
+
+                            <button type="submit" class="submit-btn primary-btn">
+                                <span class="btn-text">Screen & Calculate Fit</span>
+                                <div class="loader hidden"></div>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unified Dashboard Results Area -->
+            <section id="results-area" class="results-dashboard hidden">
+                <!-- High-level KPIs -->
+                <div class="kpi-grid">
+                    <!-- Overall Fit / ATS Score -->
+                    <div class="kpi-card glass-panel" id="card-ats-score">
+                        <div class="kpi-header">
+                            <span>ATS Fit Score</span>
+                            <span class="kpi-icon">🎯</span>
+                        </div>
+                        <div class="kpi-content">
+                            <div class="kpi-value-wrapper">
+                                <span class="kpi-val" id="val-ats-score">--</span>
+                                <span class="kpi-unit">%</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" id="bar-ats-score" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quality Score -->
+                    <div class="kpi-card glass-panel" id="card-quality-score">
+                        <div class="kpi-header">
+                            <span>Resume Quality</span>
+                            <span class="kpi-icon">💎</span>
+                        </div>
+                        <div class="kpi-content">
+                            <div class="kpi-value-wrapper">
+                                <span class="kpi-val" id="val-quality-score">--</span>
+                                <span class="kpi-unit">/100</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" id="bar-quality-score" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grammar Score -->
+                    <div class="kpi-card glass-panel" id="card-grammar-score">
+                        <div class="kpi-header">
+                            <span>Grammar & Typo</span>
+                            <span class="kpi-icon">✍️</span>
+                        </div>
+                        <div class="kpi-content">
+                            <div class="kpi-value-wrapper">
+                                <span class="kpi-val" id="val-grammar-score">--</span>
+                                <span class="kpi-unit">/100</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" id="bar-grammar-score" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Readability Score -->
+                    <div class="kpi-card glass-panel" id="card-readability-score">
+                        <div class="kpi-header">
+                            <span>Readability Index</span>
+                            <span class="kpi-icon">📚</span>
+                        </div>
+                        <div class="kpi-content">
+                            <div class="kpi-value-wrapper">
+                                <span class="kpi-val" id="val-readability-score">--</span>
+                                <span class="kpi-unit">/100</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" id="bar-readability-score" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Routing and Quick Details -->
+                <div class="info-row">
+                    <div class="glass-panel routing-panel" id="routing-panel">
+                        <div class="panel-tag">Routing Decision</div>
+                        <div class="routing-badge" id="routing-badge">--</div>
+                        <p class="routing-reason text-muted" id="routing-reason">No candidate screened yet.</p>
+                    </div>
+
+                    <div class="glass-panel diagnostic-panel">
+                        <div class="panel-tag">Diagnostics & Performance</div>
+                        <div class="diagnostic-grid">
+                            <div class="diag-item">
+                                <span class="diag-label">Parser Used:</span>
+                                <span class="diag-value" id="diag-parser">--</span>
+                            </div>
+                            <div class="diag-item">
+                                <span class="diag-label">OCR Applied:</span>
+                                <span class="diag-value" id="diag-ocr">--</span>
+                            </div>
+                            <div class="diag-item">
+                                <span class="diag-label">Completeness:</span>
+                                <span class="diag-value" id="diag-completeness">--</span>
+                            </div>
+                            <div class="diag-item">
+                                <span class="diag-label">Ingestion Suitability:</span>
+                                <span class="diag-value" id="diag-suitability">--</span>
+                            </div>
+                            <div class="diag-item">
+                                <span class="diag-label">Duration:</span>
+                                <span class="diag-value" id="diag-duration">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed tabs -->
+                <div class="glass-panel detail-tabs-panel">
+                    <div class="detail-tabs">
+                        <button class="detail-tab-btn active" data-detail-tab="profile">Parsed Profile</button>
+                        <button class="detail-tab-btn" data-detail-tab="gaps">Skill Gap Analysis</button>
+                        <button class="detail-tab-btn" data-detail-tab="quality">Quality Report</button>
+                        <button class="detail-tab-btn" data-detail-tab="raw">Raw Response JSON</button>
+                    </div>
+
+                    <!-- Profile tab -->
+                    <div class="detail-content active" id="detail-profile">
+                        <div class="profile-layout">
+                            <div class="candidate-meta">
+                                <h2 id="cand-name">--</h2>
+                                <p class="cand-email text-muted" id="cand-email">--</p>
+                            </div>
+                            <div class="profile-grid">
+                                <div class="profile-section">
+                                    <h3>Work Experience</h3>
+                                    <div class="timeline" id="timeline-experience">
+                                        <p class="text-muted">No experience entries.</p>
+                                    </div>
+                                </div>
+                                <div class="profile-section">
+                                    <h3>Education</h3>
+                                    <div class="timeline" id="timeline-education">
+                                        <p class="text-muted">No education entries.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gaps tab -->
+                    <div class="detail-content" id="detail-gaps">
+                        <div class="gaps-layout">
+                            <div class="gap-card">
+                                <h4>Matching Skills</h4>
+                                <div class="chip-container" id="chips-matching"></div>
+                            </div>
+                            <div class="gap-card">
+                                <h4>Partial Matches</h4>
+                                <div class="chip-container" id="chips-partial"></div>
+                            </div>
+                            <div class="gap-card">
+                                <h4>Missing Mandatory Skills</h4>
+                                <div class="chip-container" id="chips-mandatory"></div>
+                            </div>
+                            <div class="gap-card">
+                                <h4>Missing Preferred Skills</h4>
+                                <div class="chip-container" id="chips-preferred"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quality tab -->
+                    <div class="detail-content" id="detail-quality">
+                        <div class="quality-grid" id="quality-detail-grid">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Raw tab -->
+                    <div class="detail-content" id="detail-raw">
+                        <div class="raw-panel">
+                            <div class="raw-header">
+                                <span>Output Payload</span>
+                                <button id="copy-json" class="secondary-btn">Copy JSON</button>
+                            </div>
+                            <pre id="json-result"></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

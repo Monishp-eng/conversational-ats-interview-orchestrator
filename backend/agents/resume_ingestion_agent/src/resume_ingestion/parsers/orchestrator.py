@@ -1,4 +1,4 @@
-import structlog
+﻿import structlog
 from pathlib import Path
 
 from resume_ingestion.config.settings import Settings
@@ -32,7 +32,8 @@ class ParserOrchestrator:
                 cmd=settings.ocr.tesseract_cmd,
                 lang=settings.ocr.tesseract_lang,
                 psm=settings.ocr.tesseract_psm,
-                dpi=settings.ocr.images_dpi
+                dpi=settings.ocr.images_dpi,
+                timeout=settings.ocr.ocr_timeout_seconds
             ),
             "docling_ocr": DoclingOcr()
         }

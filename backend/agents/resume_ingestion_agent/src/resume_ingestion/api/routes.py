@@ -1,12 +1,18 @@
-"""
+﻿"""
 FastAPI routing handlers.
 """
+import os
+import stat
 import uuid
 import structlog
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
 
 from resume_ingestion.models.requests import ParseRequest
 from resume_ingestion.models.responses import HealthResponse, ReadinessResponse
@@ -52,7 +58,9 @@ async def readiness_check(request: Request):
     tags=["Ingestion"],
     summary="Parse resume and return structured CandidateProfile (extraction only)",
 )
+@limiter.limit("10/minute")
 async def parse_resume(
+    request: Request,
     file: UploadFile = File(..., description="Resume file (PDF, JPEG, PNG)"),
     request_id: str = Form(None),
     enable_ocr: bool = Form(True),
@@ -75,6 +83,8 @@ async def parse_resume(
             content = await file.read()
             tmp.write(content)
             tmp_path = Path(tmp.name)
+
+        os.chmod(tmp_path, stat.S_IRUSR | stat.S_IWUSR)
 
         try:
             from fastapi.concurrency import run_in_threadpool
@@ -110,7 +120,9 @@ async def parse_resume(
         500: {"description": "Internal server error"},
     },
 )
+@limiter.limit("10/minute")
 async def screen_resume(
+    request: Request,
     file: UploadFile = File(..., description="Resume file (PDF, JPEG, PNG)"),
     jd_text: str = Form(
         ...,
@@ -137,6 +149,8 @@ async def screen_resume(
             content = await file.read()
             tmp.write(content)
             tmp_path = Path(tmp.name)
+
+        os.chmod(tmp_path, stat.S_IRUSR | stat.S_IWUSR)
 
         try:
             response = await service.screen(tmp_path, file.filename or "unknown", req)

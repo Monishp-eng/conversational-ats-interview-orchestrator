@@ -1,4 +1,4 @@
-"""
+﻿"""
 ATS Scoring Service.
 Production-grade semantic analysis and keyword matching using a remote GPU model server.
 Provides a deterministic rules-based fallback engine for resilience and compatibility.
@@ -22,6 +22,7 @@ from resume_ingestion.models.screening import (
     JDMatchDetails
 )
 from resume_ingestion.services.model_client import ModelClient, ModelServerError, ModelServerTimeoutError
+from resume_ingestion.observability.metrics import MODEL_SERVER_ERRORS
 
 logger = structlog.get_logger()
 
@@ -33,9 +34,9 @@ class ATSService:
 
     def _extract_json(self, text: str) -> dict:
         cleaned = text.strip()
-        if cleaned.startswith("```"):
-            cleaned = re.sub(r'^```(?:json)?\n', '', cleaned)
-            cleaned = re.sub(r'\n```$', '', cleaned)
+        if cleaned.startswith("`"):
+            cleaned = re.sub(r'^`(?:json)?\n', '', cleaned)
+            cleaned = re.sub(r'\n`$', '', cleaned)
         cleaned = cleaned.strip()
         try:
             return json.loads(cleaned)
@@ -47,36 +48,6 @@ class ATSService:
                 except Exception:
                     raise ValueError("Failed to parse JSON response from remote model server")
             raise ValueError("No JSON object found in remote model server response")
-
-    def _calculate_readability(self, text: str) -> float:
-        """Calculate Flesch-Kincaid Readability Ease score."""
-        words = re.findall(r'\b\w+\b', text)
-        sentences = re.split(r'[.!?]+', text)
-        sentences = [s for s in sentences if s.strip()]
-        
-        total_words = len(words)
-        total_sentences = len(sentences)
-        if total_words == 0 or total_sentences == 0:
-            return 100.0
-            
-        vowels = "aeiouy"
-        total_syllables = 0
-        for w in words:
-            w_lower = w.lower()
-            count = 0
-            if w_lower[0] in vowels:
-                count += 1
-            for index in range(1, len(w_lower)):
-                if w_lower[index] in vowels and w_lower[index - 1] not in vowels:
-                    count += 1
-            if w_lower.endswith("e"):
-                count -= 1
-            if count <= 0:
-                count = 1
-            total_syllables += count
-            
-        score = 206.835 - 1.015 * (total_words / total_sentences) - 84.6 * (total_syllables / total_words)
-        return min(100.0, max(0.0, score))
 
     def _extract_jd_requirements(self, jd_text: str) -> dict:
         jd_lower = jd_text.lower()
@@ -107,7 +78,7 @@ class ATSService:
             "requires_degree": req_degree
         }
 
-    def _score_candidate_details(self, profile: CandidateProfile, resume_text: str, jd_reqs: dict) -> tuple[DetailedATSScoring, JDMatchDetails]:
+    def _score_candidate_details(self, profile: CandidateProfile, resume_text: str, jd_reqs: dict, readability_score: float = 80.0) -> tuple[DetailedATSScoring, JDMatchDetails]:
         resume_skills_raw = set(profile.skills.technical + profile.skills.soft + profile.skills.tools + 
                                 profile.skills.frameworks + profile.skills.languages + profile.skills.databases + 
                                 profile.skills.cloud + profile.skills.other)
@@ -205,12 +176,11 @@ class ATSService:
             recommendations=[]
         )
 
-        # 9. Readability
-        readability_val = self._calculate_readability(resume_text)
+        # 9. Readability — use injected score from ReadabilityAnalyzer (Task 3.4)
         read_cat = CategoryScore(
-            score=readability_val,
+            score=readability_score,
             weight=0.02,
-            explanation=f"Readability score is {readability_val:.1f}.",
+            explanation=f"Readability score is {readability_score:.1f}.",
             recommendations=[]
         )
 
@@ -286,30 +256,48 @@ class ATSService:
             confidence=1.0
         )
 
-    async def score(self, profile: CandidateProfile, resume_text: str, jd_text: str) -> tuple[ATSScore, GapAnalysis, RoutingDecision]:
+    async def score(self, profile: CandidateProfile, resume_text: str, jd_text: str, readability_score: float = 80.0, request_id: str = None) -> tuple[ATSScore, GapAnalysis, RoutingDecision]:
         logger.info("ats_scoring_started", candidate=profile.personal_info.full_name)
         
         use_llm = False
         parsed_res = {}
         
         if self.model_client:
+            # [Phase 3.2] Rubric-based prompt with varied examples
             system_prompt = (
                 "You are an advanced Applicant Tracking System (ATS) matching engine.\n"
                 "Your task is to compare a candidate's resume against the Job Description (JD).\n"
-                "You must perform a detailed semantic alignment and keyword overlap analysis.\n"
-                "You must return a JSON object with the exact format below. Do not add comments or explanation text.\n"
-                "{\n"
-                '  "ats_score": 75.0,\n'
-                '  "keyword_match": 80.0,\n'
-                '  "semantic_match": 70.0,\n'
-                '  "matching_skills": ["python", "fastapi"],\n'
-                '  "missing_skills": ["kubernetes", "aws"],\n'
-                '  "critical_skill_gaps": ["kubernetes"],\n'
-                '  "partial_matches": {"aws": ["gcp"]},\n'
-                '  "missing_mandatory_skills": ["kubernetes"],\n'
-                '  "missing_preferred_skills": ["aws"],\n'
-                '  "ats_confidence": 0.95\n'
-                "}"
+                "Perform a detailed semantic alignment and keyword overlap analysis.\n\n"
+                "## Scoring Rubric\n"
+                "90-100: Exceptional match - candidate meets or exceeds all requirements\n"
+                "75-89:  Strong match - candidate meets most requirements with minor gaps\n"
+                "60-74:  Moderate match - candidate meets core requirements but has notable gaps\n"
+                "40-59:  Weak match - candidate meets some requirements but has significant gaps\n"
+                "0-39:   Poor match - candidate does not meet most requirements\n\n"
+                "## Skill Classification\n"
+                "- mandatory: Skills explicitly required in the JD (e.g. 'must have', 'required')\n"
+                "- preferred: Skills listed as 'nice to have', 'preferred', or 'bonus'\n"
+                "- critical_skill_gaps: Mandatory skills the candidate is missing\n"
+                "- partial_matches: Skills where the candidate has a related but not exact skill\n\n"
+                "Return a JSON object with the exact format below. Do not add comments or explanation.\n\n"
+                "Example 1 (exceptional):\n"
+                '{"ats_score": 92.0, "keyword_match": 95.0, "semantic_match": 88.0, '
+                '"matching_skills": ["python", "kubernetes", "aws"], "missing_skills": [], '
+                '"critical_skill_gaps": [], "partial_matches": {}, '
+                '"missing_mandatory_skills": [], "missing_preferred_skills": ["terraform"], '
+                '"ats_confidence": 0.95}\n\n'
+                "Example 2 (moderate):\n"
+                '{"ats_score": 68.0, "keyword_match": 70.0, "semantic_match": 65.0, '
+                '"matching_skills": ["python", "sql"], "missing_skills": ["kubernetes", "aws"], '
+                '"critical_skill_gaps": ["kubernetes"], "partial_matches": {"aws": ["gcp"]}, '
+                '"missing_mandatory_skills": ["kubernetes"], "missing_preferred_skills": ["aws"], '
+                '"ats_confidence": 0.88}\n\n'
+                "Example 3 (poor):\n"
+                '{"ats_score": 35.0, "keyword_match": 30.0, "semantic_match": 40.0, '
+                '"matching_skills": ["sql"], "missing_skills": ["python", "kubernetes", "aws", "docker"], '
+                '"critical_skill_gaps": ["python", "kubernetes"], "partial_matches": {}, '
+                '"missing_mandatory_skills": ["python", "kubernetes", "aws"], "missing_preferred_skills": ["docker"], '
+                '"ats_confidence": 0.92}'
             )
 
             user_prompt = (
@@ -321,13 +309,14 @@ class ATSService:
                 response_text = await self.model_client.chat_completion(
                     system_prompt=system_prompt,
                     user_prompt=user_prompt,
-                    temperature=0.0
+                    temperature=0.0,
+                    request_id=request_id,
                 )
                 parsed_res = self._extract_json(response_text)
                 use_llm = True
             except Exception as exc:
                 logger.warning("ats_semantic_scoring_failed_falling_back_to_deterministic", error=str(exc))
-                # If it's a timeout or server error, we will log it and proceed to fallback.
+                MODEL_SERVER_ERRORS.labels(error_type=type(exc).__name__).inc()
                 
         if use_llm:
             ats_score_val = float(parsed_res.get("ats_score", 0.0))
@@ -380,13 +369,13 @@ class ATSService:
                 gap_analysis=gap_analysis
             )
             
-            # Save raw gap analysis dictionary
-            object.__setattr__(score, "skill_gap", {
+            # [Phase 3.3] Direct field assignment instead of object.__setattr__
+            score.skill_gap = {
                 "matching_skills": matching_skills,
                 "partial_matches": partial_matches,
                 "missing_mandatory_skills": missing_mandatory_skills,
                 "missing_preferred_skills": missing_preferred_skills
-            })
+            }
         else:
             # Deterministic Fallback Engine
             jd_reqs = self._extract_jd_requirements(jd_text)
@@ -404,7 +393,7 @@ class ATSService:
                                 profile.skills.technical.append(canonical)
                             break
             
-            detailed_scoring, job_match = self._score_candidate_details(profile, resume_text, jd_reqs)
+            detailed_scoring, job_match = self._score_candidate_details(profile, resume_text, jd_reqs, readability_score=readability_score)
             
             overall = (
                 (detailed_scoring.skills.score * self.settings.skills_weight) +
@@ -427,12 +416,13 @@ class ATSService:
             score.job_match_details = job_match
             gap_analysis = job_match.gap_analysis
             
-            object.__setattr__(score, "skill_gap", {
+            # [Phase 3.3] Direct field assignment instead of object.__setattr__
+            score.skill_gap = {
                 "matching_skills": job_match.technical_skills_match,
                 "partial_matches": {},
                 "missing_mandatory_skills": job_match.missing_skills,
                 "missing_preferred_skills": []
-            })
+            }
 
         routing = self._route(ats_score_val)
         score.job_match_details.gap_analysis = gap_analysis

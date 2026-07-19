@@ -1,4 +1,4 @@
-"""
+﻿"""
 Pydantic models for the ATS Screening pipeline.
 These are separate from the extraction CandidateProfile models to keep
 screening concerns cleanly decoupled from ingestion concerns.
@@ -80,6 +80,7 @@ class ATSScore(BaseModel):
     reasoning: Optional[str] = None     # LLM-generated explanation
     detailed_scoring: Optional[DetailedATSScoring] = None
     job_match_details: Optional[JDMatchDetails] = None
+    skill_gap: Optional[dict] = Field(default=None, description="Raw skill gap data for downstream use")
 
 
 class RoutingDecision(BaseModel):

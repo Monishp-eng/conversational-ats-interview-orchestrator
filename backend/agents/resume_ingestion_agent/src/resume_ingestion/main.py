@@ -1,28 +1,31 @@
-import structlog
+﻿import structlog
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from prometheus_client import make_asgi_app
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from resume_ingestion.config.settings import get_settings
 from resume_ingestion.observability.logging import setup_logging
 from resume_ingestion.observability.tracing import setup_tracing
-from resume_ingestion.api.routes import router
+from resume_ingestion.api.routes import limiter, router
 from resume_ingestion.api.middleware import logging_middleware
 from resume_ingestion.api.errors import global_exception_handler
 from resume_ingestion.services.ingestion_service import IngestionService
 from resume_ingestion.services.screening_service import ScreeningService
 
 _RESOURCES_DIR = Path(__file__).parent.parent.parent / "data"
-_FRONTEND_DIR = Path(__file__).parent.parent.parent / "Frontend"
+
+
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Manage singleton service lifecycle — constructed once, shared across requests."""
+    """Manage singleton service lifecycle - constructed once, shared across requests."""
     settings = app.state.settings
     logger = structlog.get_logger()
 
@@ -53,7 +56,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "M2 Resume Screening Agent — PDF/DOCX ingestion, "
+            "M2 Resume Screening Agent - PDF/DOCX ingestion, "
             "structured extraction, ATS scoring via remote LLM, "
             "and Accept/Reject routing."
         ),
@@ -65,6 +68,7 @@ def create_app() -> FastAPI:
 
     app.state.settings = settings
     app.state.env = settings.environment
+    app.state.limiter = limiter
 
     # CORS Middleware
     app.add_middleware(
@@ -80,13 +84,10 @@ def create_app() -> FastAPI:
 
     # Exception Handlers
     app.add_exception_handler(Exception, global_exception_handler)
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
     # Routes
     app.include_router(router)
-
-    # Serve Frontend static files
-    if _FRONTEND_DIR.exists():
-        app.mount("/", StaticFiles(directory=str(_FRONTEND_DIR), html=True), name="frontend")
 
     # Prometheus metrics endpoint
     if settings.observability.prometheus_enabled:

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+﻿from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
@@ -17,6 +17,7 @@ class OcrSettings(BaseModel):
     min_text_threshold: int = 50
     images_dpi: int = 300
     min_ocr_confidence: float = 0.6
+    ocr_timeout_seconds: int = 30
 
 class UploadSettings(BaseModel):
     max_file_size_bytes: int = 10 * 1024 * 1024  # 10 MB
@@ -63,6 +64,10 @@ class ATSSettings(BaseModel):
     education_weight: float = 0.20
     other_weight: float = 0.10
 
+class ExtractionSettings(BaseModel):
+    """Extraction configuration."""
+    phone_region: str = "IN"  # Default region for phone number detection
+
 class QualityWeightsSettings(BaseModel):
     formatting_consistency: float = 0.10
     section_organization: float = 0.10
@@ -101,7 +106,7 @@ class Settings(BaseSettings):
     debug: bool = False
     environment: str = "production"
     host: str = "0.0.0.0"
-    port: int = 8015
+    port: int = 8000
 
     parser: ParserSettings = ParserSettings()
     ocr: OcrSettings = OcrSettings()
@@ -109,6 +114,7 @@ class Settings(BaseSettings):
     llm: LlmSettings = LlmSettings()
     model_server: ModelServerSettings = ModelServerSettings()
     ats: ATSSettings = ATSSettings()
+    extraction: ExtractionSettings = ExtractionSettings()
     quality_weights: QualityWeightsSettings = QualityWeightsSettings()
     grammar_weights: GrammarWeightsSettings = GrammarWeightsSettings()
     readability_weights: ReadabilityWeightsSettings = ReadabilityWeightsSettings()
