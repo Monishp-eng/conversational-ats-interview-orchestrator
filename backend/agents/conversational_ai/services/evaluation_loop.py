@@ -67,45 +67,79 @@ Rules:
 Respond ONLY with the JSON object.
 """
 
-        # Run fast intelligent local heuristics directly to maximize dialogue performance
-        pass
-
-        # Local intelligent fallback heuristic evaluation if LLM times out
+        # Try to run the actual LLM turn evaluation using remote model
+        llm_success = False
         updates = {}
-        ans_len = len(candidate_answer.split())
-        current_diff = current_memory.get("difficulty_level", "Normal")
-        
-        # Detect unexpected technologies by keyword scanning
-        unexpected = []
-        known_keywords = ["qdrant", "redis streams", "pinecone", "faiss", "kafka", "clickhouse", "graphql", "grpc", "ray", "langchain", "llama_index", "vllm"]
-        lower_ans = candidate_answer.lower()
-        for kw in known_keywords:
-            if kw in lower_ans and kw not in last_question.lower():
-                unexpected.append(kw.title())
-        if unexpected:
-            updates["unexpected_topics"] = unexpected
+        try:
+            ollama_url = f"{settings.MODEL_SERVER_URL.rstrip('/')}/api/chat"
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.post(ollama_url, json={
+                    "model": settings.MODEL_NAME,
+                    "messages": [{"role": "system", "content": prompt}],
+                    "stream": False,
+                    "format": "json"
+                })
+                if resp.status_code == 200:
+                    raw = resp.json().get("message", {}).get("content", "").strip()
+                    data = json.loads(raw)
+                    
+                    difficulty_val = data.get("difficulty_level", "Normal")
+                    if difficulty_val not in ("Increased", "Normal", "Decreased"):
+                        difficulty_val = "Normal"
+                        
+                    updates = {
+                        "difficulty_level": difficulty_val,
+                        "topic_completed": data.get("topic_completed"),
+                    }
+                    if "score_updates" in data and isinstance(data["score_updates"], dict):
+                        updates["evaluation_signals"] = {str(k): float(v) for k, v in data["score_updates"].items()}
+                    if "strong_areas_added" in data and isinstance(data["strong_areas_added"], list):
+                        updates["strong_areas"] = [str(x) for x in data["strong_areas_added"]]
+                    if "weak_areas_added" in data and isinstance(data["weak_areas_added"], list):
+                        updates["weak_areas"] = [str(x) for x in data["weak_areas_added"]]
+                    
+                    llm_success = True
+                    logger.info(f"LLM turn evaluation succeeded: {updates}")
+        except Exception as e:
+            logger.warning(f"Ollama turn evaluation failed: {e}. Falling back to heuristics.")
 
-        if ans_len > 35:
-            # Good detailed answer -> Increase difficulty
-            updates["difficulty_level"] = "Increased" if current_diff == "Normal" else "Normal"
-            if profile_skills and turn_count <= len(profile_skills):
-                sk = profile_skills[min(turn_count - 1, len(profile_skills) - 1)]
-                updates["strong_areas"] = [sk]
-                updates["evaluation_signals"] = {sk: 85.0}
-        elif ans_len < 10:
-            # Short / struggling answer -> Decrease difficulty
-            updates["difficulty_level"] = "Decreased"
-            if profile_skills and turn_count <= len(profile_skills):
-                sk = profile_skills[min(turn_count - 1, len(profile_skills) - 1)]
-                updates["weak_areas"] = [sk]
-                updates["evaluation_signals"] = {sk: 55.0}
-        else:
-            updates["difficulty_level"] = "Normal"
-
-        # Advance topic every 2 candidate turns in local mode
-        if turn_count > 0 and turn_count % 2 == 0 and current_focus != "Introduction":
-            updates["topic_completed"] = current_focus
-            updates["topics_covered"] = [current_focus]
-
+        if not llm_success:
+            # Local intelligent fallback heuristic evaluation if LLM times out
+            updates = {}
+            ans_len = len(candidate_answer.split())
+            current_diff = current_memory.get("difficulty_level", "Normal")
+            
+            # Detect unexpected technologies by keyword scanning
+            unexpected = []
+            known_keywords = ["qdrant", "redis streams", "pinecone", "faiss", "kafka", "clickhouse", "graphql", "grpc", "ray", "langchain", "llama_index", "vllm"]
+            lower_ans = candidate_answer.lower()
+            for kw in known_keywords:
+                if kw in lower_ans and kw not in last_question.lower():
+                    unexpected.append(kw.title())
+            if unexpected:
+                updates["unexpected_topics"] = unexpected
+    
+            if ans_len > 35:
+                # Good detailed answer -> Increase difficulty
+                updates["difficulty_level"] = "Increased" if current_diff == "Normal" else "Normal"
+                if profile_skills and turn_count <= len(profile_skills):
+                    sk = profile_skills[min(turn_count - 1, len(profile_skills) - 1)]
+                    updates["strong_areas"] = [sk]
+                    updates["evaluation_signals"] = {sk: 85.0}
+            elif ans_len < 10:
+                # Short / struggling answer -> Decrease difficulty
+                updates["difficulty_level"] = "Decreased"
+                if profile_skills and turn_count <= len(profile_skills):
+                    sk = profile_skills[min(turn_count - 1, len(profile_skills) - 1)]
+                    updates["weak_areas"] = [sk]
+                    updates["evaluation_signals"] = {sk: 55.0}
+            else:
+                updates["difficulty_level"] = "Normal"
+    
+            # Advance topic every 2 candidate turns in local mode
+            if turn_count > 0 and turn_count % 2 == 0 and current_focus != "Introduction":
+                updates["topic_completed"] = current_focus
+                updates["topics_covered"] = [current_focus]
+    
         should_conclude = (turn_count >= 6)
         return updates, should_conclude

@@ -187,6 +187,15 @@ export default function App() {
     [candidates],
   );
 
+  const getAuthHeaders = (extra: Record<string, string> = {}) => {
+    const headers: Record<string, string> = { ...extra };
+    const token = localStorage.getItem("ats_token");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    return headers;
+  };
+
   const navigate = (next: Page) => {
     window.history.pushState({}, "", `#${next}`);
     setPage(next);
@@ -197,7 +206,9 @@ export default function App() {
   const fetchCandidates = async () => {
     setIsLoadingCandidates(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/resume/candidates`);
+      const response = await fetch(`${API_BASE}/api/v1/resume/candidates`, {
+        headers: getAuthHeaders()
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(errorMessage(data, "Could not load applicants."));
       const items = data.candidates || [];
@@ -227,7 +238,9 @@ export default function App() {
     let cancelled = false;
     const loadPlan = async () => {
       try {
-        const response = await fetch(`${API_BASE}/api/v1/planner/session/${planSessionId}`);
+        const response = await fetch(`${API_BASE}/api/v1/planner/session/${planSessionId}`, {
+          headers: getAuthHeaders()
+        });
         const data = await response.json();
         if (cancelled) return;
         if (response.ok) {
@@ -273,7 +286,11 @@ export default function App() {
     body.append("file", resumeFile);
     if (jobDescription.trim()) body.append("jd_text", jobDescription.trim());
     try {
-      const response = await fetch(`${API_BASE}/api/v1/resume/screen`, { method: "POST", body });
+      const response = await fetch(`${API_BASE}/api/v1/resume/screen`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(errorMessage(data, "Resume screening failed."));
       setSelectedCandidate(data);
@@ -290,7 +307,9 @@ export default function App() {
   const fetchReports = async () => {
     setIsLoadingReports(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/report/candidates`);
+      const response = await fetch(`${API_BASE}/api/v1/report/candidates`, {
+        headers: getAuthHeaders()
+      });
       if (response.ok) {
         const data = await response.json();
         setReportCandidates(data);
@@ -304,7 +323,9 @@ export default function App() {
 
   const fetchWeights = async () => {
     try {
-      const response = await fetch(`${API_BASE}/api/v1/report/weights`);
+      const response = await fetch(`${API_BASE}/api/v1/report/weights`, {
+        headers: getAuthHeaders()
+      });
       if (response.ok) {
         const data = await response.json();
         setWeights(data);
@@ -316,7 +337,9 @@ export default function App() {
 
   const fetchSessionReport = async (sessionId: string) => {
     try {
-      const response = await fetch(`${API_BASE}/api/v1/report/${sessionId}`);
+      const response = await fetch(`${API_BASE}/api/v1/report/${sessionId}`, {
+        headers: getAuthHeaders()
+      });
       if (response.ok) {
         const data = await response.json();
         setSelectedReport(data);
@@ -333,7 +356,7 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE}/api/v1/report/weights`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(weights)
       });
       if (response.ok) {
@@ -352,7 +375,7 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE}/api/v1/report/override-decision`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ session_id: sessionId, decision: newDecision })
       });
       if (response.ok) {
@@ -393,7 +416,9 @@ export default function App() {
   const fetchSystemPrompt = async () => {
     setIsLoadingPrompt(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/report/system-prompt`);
+      const response = await fetch(`${API_BASE}/api/v1/report/system-prompt`, {
+        headers: getAuthHeaders()
+      });
       if (response.ok) {
         const data = await response.json();
         setCustomSystemPrompt(data.system_prompt);
@@ -412,7 +437,7 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE}/api/v1/report/system-prompt`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ system_prompt: customSystemPrompt })
       });
       if (response.ok) {
@@ -430,7 +455,9 @@ export default function App() {
   const fetchTelemetryEvents = async (sessionId: string) => {
     setIsLoadingTelemetry(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/integrity/session/${sessionId}`);
+      const response = await fetch(`${API_BASE}/api/v1/integrity/session/${sessionId}`, {
+        headers: getAuthHeaders()
+      });
       if (response.ok) {
         const data = await response.json();
         setActiveSessionTelemetry(data || []);
@@ -444,7 +471,9 @@ export default function App() {
 
   const fetchSessionPlan = async (sessionId: string) => {
     try {
-      const response = await fetch(`${API_BASE}/api/v1/planner/session/${sessionId}`);
+      const response = await fetch(`${API_BASE}/api/v1/planner/session/${sessionId}`, {
+        headers: getAuthHeaders()
+      });
       const data = await response.json();
       if (response.ok) {
         setPlan(data);
@@ -464,7 +493,7 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE}/api/v1/planner/update`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           session_id: sessionId,
           steps: updatedSteps
@@ -539,7 +568,7 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE}/api/v1/resume/decision`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           candidate_id: selectedCandidate.candidate_id,
           action,
@@ -627,6 +656,9 @@ export default function App() {
                 setIsAuthenticated(true);
                 localStorage.setItem("ats_auth", "true");
                 localStorage.setItem("ats_email", loginEmail);
+                if (data.access_token) {
+                  localStorage.setItem("ats_token", data.access_token);
+                }
                 setCurrentUserEmail(loginEmail);
                 navigate("welcome");
               }
@@ -728,6 +760,7 @@ export default function App() {
               onClick={() => {
                 setIsAuthenticated(false);
                 localStorage.removeItem("ats_auth");
+                localStorage.removeItem("ats_token");
               }}
               className="text-xs font-bold text-slate-400 hover:text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition"
             >

@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, Session
 import redis
 from backend.shared.config import settings
@@ -22,10 +22,22 @@ def _create_db_engine():
             db_url = "sqlite:///./local_ats.db"
     
     if db_url.startswith("sqlite"):
-        return create_engine(db_url, connect_args={"check_same_thread": False})
+        return create_engine(db_url, connect_args={"check_same_thread": False, "timeout": 30})
     return create_engine(db_url, pool_pre_ping=True)
 
 engine = _create_db_engine()
+
+# Configure SQLite WAL journal mode and normal sync pragmas on connect to prevent lockouts
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    try:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
+        cursor.close()
+    except Exception:
+        pass
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def get_db() -> Session:

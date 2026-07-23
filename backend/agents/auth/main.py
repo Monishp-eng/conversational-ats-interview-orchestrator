@@ -52,10 +52,12 @@ async def signup(
             detail="Email already registered",
         )
 
+    role = "recruiter" if (payload.email.endswith("@antigravity.ai") or payload.email.endswith("@recruiter.com") or "recruiter" in payload.email.lower()) else "candidate"
     candidate = Candidate(
         email=payload.email,
         password_hash=hash_password(payload.password),
         full_name=payload.full_name,
+        role=role,
     )
 
     db.add(candidate)

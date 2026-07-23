@@ -68,6 +68,13 @@ def _is_rate_limited(client_key: str) -> bool:
         except Exception:
             pass
     now = time.time()
+    
+    # Prune expired IP buckets if the dictionary is growing too large (prevent memory leaks)
+    if len(_memory_buckets) > 5000:
+        expired_keys = [k for k, (start, _) in _memory_buckets.items() if now - start > RATE_LIMIT_WINDOW]
+        for k in expired_keys:
+            _memory_buckets.pop(k, None)
+
     window_start, count = _memory_buckets.get(client_key, (now, 0))
     if now - window_start > RATE_LIMIT_WINDOW:
         window_start, count = now, 0
@@ -90,6 +97,16 @@ async def rate_limit_middleware(request: Request, call_next):
         )
     return await call_next(request)
 
+# Global catch-all Exception Handler to suppress raw stack traces in production
+from fastapi.responses import JSONResponse
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled Exception on {request.method} {request.url.path}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal Server Error. Please contact support."}
+    )
+
 # ---------------------------------------------------------------------------
 # JWT Extraction & Path-based Authorization Middleware
 # ---------------------------------------------------------------------------
@@ -105,7 +122,8 @@ def get_candidate_from_jwt(auth_header: str) -> dict:
         return {
             "id": payload.get("sub"),
             "email": payload.get("email"),
-            "name": payload.get("name") or "Candidate"
+            "name": payload.get("name") or "Candidate",
+            "role": payload.get("role") or "candidate"
         }
     except jwt.PyJWTError as e:
         raise HTTPException(
@@ -117,6 +135,42 @@ def get_candidate_from_jwt(auth_header: str) -> dict:
 async def jwt_auth_middleware(request: Request, call_next):
     path = request.url.path
     
+    # Recruiter-only paths
+    recruiter_paths = [
+        "/api/v1/report/candidates",
+        "/api/v1/report/override-decision",
+        "/api/v1/report/system-prompt",
+        "/api/v1/report/weights",
+        "/api/v1/planner/update",
+        "/api/v1/resume/candidates",
+        "/api/v1/resume/decision"
+    ]
+    
+    is_recruiter_route = any(path == p or path.startswith(p + "/") for p in recruiter_paths)
+    
+    # Enforce recruiter authentication on dashboard endpoints if running in production
+    if is_recruiter_route:
+        if settings.ENVIRONMENT == "production":
+            auth_header = request.headers.get("Authorization")
+            try:
+                candidate = get_candidate_from_jwt(auth_header)
+                if candidate.get("role") != "recruiter":
+                    return JSONResponse(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        content={"detail": "Forbidden: Recruiter access required"}
+                    )
+                # Inject parsed headers
+                headers = dict(request.scope["headers"])
+                headers[b"x-candidate-id"] = candidate["id"].encode("utf-8")
+                headers[b"x-candidate-email"] = candidate["email"].encode("utf-8")
+                headers[b"x-candidate-name"] = candidate["name"].encode("utf-8")
+                request.scope["headers"] = [(k, v) for k, v in headers.items()]
+            except HTTPException as e:
+                return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
+            except Exception as e:
+                return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": f"Unauthorized: {str(e)}"})
+        return await call_next(request)
+
     # Bypass authorization for public/non-candidate routes
     if (
         request.method == "OPTIONS"
@@ -128,7 +182,7 @@ async def jwt_auth_middleware(request: Request, call_next):
         or path.startswith("/api/v1/auth")
         or path.startswith("/api/v1/rag")
         or path.startswith("/api/v1/notify")
-        or path in ["/api/v1/resume/candidates", "/api/v1/resume/decision", "/api/v1/resume/screen"]
+        or path in ["/api/v1/resume/screen"]
         or path.startswith("/api/v1/planner")
         or path.startswith("/static")
         or path.startswith("/api/v1/interview")
@@ -147,10 +201,8 @@ async def jwt_auth_middleware(request: Request, call_next):
         headers[b"x-candidate-name"] = candidate["name"].encode("utf-8")
         request.scope["headers"] = [(k, v) for k, v in headers.items()]
     except HTTPException as e:
-        from fastapi.responses import JSONResponse
         return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
     except Exception as e:
-        from fastapi.responses import JSONResponse
         return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": f"Unauthorized: {str(e)}"})
         
     return await call_next(request)

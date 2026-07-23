@@ -17,6 +17,10 @@ class SharedSettings(BaseSettings):
 
     # Local Service Ports & Connection URLs
     PORT: int = Field(default=8000, description="Local running port for the FastAPI agent")
+    ENVIRONMENT: str = Field(
+        default="development",
+        description="Environment mode (development/production)"
+    )
     DATABASE_URL: str = Field(
         default="postgresql://postgres:postgres@localhost:5432/hr_db",
         description="PostgreSQL Database Connection URL"
