@@ -1152,7 +1152,10 @@ async def process_decision(
 
     # Accepting the same application twice must not schedule duplicate work or
     # overwrite a plan that is already being prepared for its active session.
-    recipient_email = payload.recruiter_email or cand.email
+    # Send invitation directly to the candidate's email (cand.email)
+    candidate_email = cand.email
+    recruiter_email = payload.recruiter_email or "recruiter@ai-ats.com"
+
     if payload.action == "Accept" and resume.status == "Accepted":
         existing_session = db.query(InterviewSession).filter(
             InterviewSession.candidate_id == cand.id,
@@ -1178,11 +1181,11 @@ async def process_decision(
         
         db.commit()
 
-        # 2. Trigger Rejection Email asynchronously
+        # 2. Trigger Rejection Email asynchronously to candidate
         email_data = {"candidate_name": cand.full_name}
         background_tasks.add_task(
             call_notification_agent,
-            email=recipient_email,
+            email=candidate_email,
             subject="Application Status",
             template="rejection",
             data=email_data
@@ -1226,7 +1229,7 @@ async def process_decision(
             job_description=(resume.parsed_json or {}).get("job_description", ""),
         )
 
-        # 4. Trigger Invitation Email asynchronously (Jinja2 template)
+        # 4. Trigger Invitation Email asynchronously to the candidate (Jinja2 template)
         email_data = {
             "candidate_name": cand.full_name,
             "role_name": "AI/ML Software Engineer",
@@ -1235,7 +1238,7 @@ async def process_decision(
         }
         background_tasks.add_task(
             call_notification_agent,
-            email=recipient_email,
+            email=candidate_email,
             subject="Congratulations! Interview Invitation",
             template="candidate_invitation",
             data=email_data
