@@ -4,13 +4,13 @@ import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, CircleAlert,
   FileSearch, LoaderCircle, RefreshCw, Sparkles, Upload, UserCheck, UserX,
   Target, TrendingUp, AlertTriangle, Zap, BookOpen, Award, BrainCircuit,
-  Shield, BarChart3, Sliders, Settings, Plus, Trash2,
+  Shield, BarChart3, Sliders, Settings, Plus, Trash2, Briefcase,
 } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 const DEFAULT_JOB_DESCRIPTION = "Python FastAPI Backend Developer with microservices, Docker, Kubernetes, PostgreSQL, and system design experience.";
 
-type Page = "welcome" | "upload" | "review" | "plan" | "dashboard";
+type Page = "welcome" | "upload" | "review" | "plan" | "dashboard" | "candidate-launcher";
 
 interface CandidateReportItem {
   candidate_id: string;
@@ -131,6 +131,11 @@ export default function App() {
   });
   const [isSignUp, setIsSignUp] = useState(false);
   const [signUpName, setSignUpName] = useState("");
+  const [authPortal, setAuthPortal] = useState<"recruiter" | "candidate">("recruiter");
+  const [candidateSessionId, setCandidateSessionId] = useState("");
+  const [userRole, setUserRole] = useState<"recruiter" | "candidate">(() => {
+    return (localStorage.getItem("ats_user_role") as "recruiter" | "candidate") || "recruiter";
+  });
 
   const [page, setPage] = useState<Page>(currentPage);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -625,128 +630,220 @@ export default function App() {
             <p className="mt-2 text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Enterprise AI Hiring Platform</p>
           </div>
 
-          {error && <Message kind="error" text={error} />}
-
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            setError("");
-            setNotice("");
-            setIsLoggingIn(true);
-
-            try {
-              if (isSignUp) {
-                // Sign Up
-                if (loginPassword.length < 6) {
-                  throw new Error("Password must be at least 6 characters long.");
-                }
-                const response = await fetch(`${API_BASE}/api/v1/auth/signup`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    email: loginEmail,
-                    password: loginPassword,
-                    full_name: signUpName || "User"
-                  })
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                  throw new Error(errorMessage(data, "Registration failed."));
-                }
-                setNotice("Account registered successfully! Please sign in.");
-                setIsSignUp(false);
-              } else {
-                // Sign In
-                const response = await fetch(`${API_BASE}/api/v1/auth/login`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    email: loginEmail,
-                    password: loginPassword
-                  })
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                  throw new Error(errorMessage(data, "Invalid email or password."));
-                }
-                setIsAuthenticated(true);
-                localStorage.setItem("ats_auth", "true");
-                localStorage.setItem("ats_email", loginEmail);
-                if (data.access_token) {
-                  localStorage.setItem("ats_token", data.access_token);
-                }
-                setCurrentUserEmail(loginEmail);
-                navigate("welcome");
-              }
-            } catch (err) {
-              setError(err instanceof Error ? err.message : "Authentication failed.");
-            } finally {
-              setIsLoggingIn(false);
-            }
-          }} className="space-y-5">
-            {isSignUp && (
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={signUpName}
-                  onChange={(e) => setSignUpName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
-                  placeholder="Monish P"
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Email Address</label>
-              <input
-                type="email"
-                required
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
-                placeholder="recruiter@antigravity.ai"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Password</label>
-              <input
-                type="password"
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
-                placeholder="••••••••"
-              />
-            </div>
-
+          {/* Dual Auth Portal Switcher Tabs */}
+          <div className="mb-6 grid grid-cols-2 gap-2 rounded-2xl bg-[#070b19] p-1.5 border border-slate-800">
             <button
-              disabled={isLoggingIn}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50 mt-2"
-            >
-              {isLoggingIn ? (
-                <><LoaderCircle className="animate-spin" size={18} /> Processing...</>
-              ) : isSignUp ? (
-                "Create Recruiter Account"
-              ) : (
-                "Sign In to Workspace"
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center text-xs">
-            <button
+              type="button"
               onClick={() => {
-                setIsSignUp(!isSignUp);
+                setAuthPortal("recruiter");
                 setError("");
                 setNotice("");
               }}
-              className="text-sky-400 hover:text-sky-300 font-bold transition"
+              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+                authPortal === "recruiter"
+                  ? "bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-md shadow-sky-500/20"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
             >
-              {isSignUp ? "Already have an account? Sign In" : "Don't have an account? Sign Up"}
+              <Briefcase size={15} /> Recruiter Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthPortal("candidate");
+                setError("");
+                setNotice("");
+              }}
+              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+                authPortal === "candidate"
+                  ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/20"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <UserCheck size={15} /> Candidate Portal
             </button>
           </div>
+
+          {authPortal === "candidate" ? (
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-left">
+                <p className="text-xs font-bold text-emerald-400 flex items-center gap-1.5"><Sparkles size={14} /> Attending an Interview?</p>
+                <p className="text-xs text-slate-400 mt-1">Enter your Session ID from your invitation email to jump directly into your AI Technical Assessment.</p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!candidateSessionId.trim()) {
+                    setError("Please enter your Session ID.");
+                    return;
+                  }
+                  setIsAuthenticated(true);
+                  localStorage.setItem("ats_auth", "true");
+                  localStorage.setItem("ats_user_role", "candidate");
+                  setUserRole("candidate");
+                  navigate("candidate-launcher");
+                }}
+                className="space-y-4"
+              >
+                <div className="text-left">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Interview Session ID</label>
+                  <input
+                    type="text"
+                    required
+                    value={candidateSessionId}
+                    onChange={(e) => setCandidateSessionId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-emerald-400"
+                    placeholder="e.g. session-uuid-12345"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 shadow-lg shadow-emerald-500/20"
+                >
+                  <ArrowRight size={17} /> Launch Interview Setup
+                </button>
+              </form>
+
+              <div className="border-t border-slate-800 pt-5 text-center">
+                <p className="text-xs text-slate-500">Need to sign in with candidate account credentials?</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthPortal("recruiter");
+                    setLoginEmail("candidate@example.com");
+                  }}
+                  className="mt-2 text-xs font-bold text-sky-400 hover:underline"
+                >
+                  Switch to Account Email Authentication
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <form onSubmit={async (e) => {
+                e.preventDefault();
+                setError("");
+                setNotice("");
+                setIsLoggingIn(true);
+
+                try {
+                  if (isSignUp) {
+                    if (loginPassword.length < 6) {
+                      throw new Error("Password must be at least 6 characters long.");
+                    }
+                    const response = await fetch(`${API_BASE}/api/v1/auth/signup`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        email: loginEmail,
+                        password: loginPassword,
+                        full_name: signUpName || "User"
+                      })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                      throw new Error(errorMessage(data, "Registration failed."));
+                    }
+                    setNotice("Account registered successfully! Please sign in.");
+                    setIsSignUp(false);
+                  } else {
+                    const response = await fetch(`${API_BASE}/api/v1/auth/login`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        email: loginEmail,
+                        password: loginPassword
+                      })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                      throw new Error(errorMessage(data, "Invalid email or password."));
+                    }
+                    setIsAuthenticated(true);
+                    localStorage.setItem("ats_auth", "true");
+                    localStorage.setItem("ats_email", loginEmail);
+                    localStorage.setItem("ats_user_role", authPortal);
+                    setUserRole(authPortal);
+                    if (data.access_token) {
+                      localStorage.setItem("ats_token", data.access_token);
+                    }
+                    setCurrentUserEmail(loginEmail);
+                    navigate("welcome");
+                  }
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Authentication failed.");
+                } finally {
+                  setIsLoggingIn(false);
+                }
+              }} className="space-y-5">
+                {isSignUp && (
+                  <div className="text-left">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Full Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={signUpName}
+                      onChange={(e) => setSignUpName(e.target.value)}
+                      className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
+                      placeholder="Monish P"
+                    />
+                  </div>
+                )}
+
+                <div className="text-left">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
+                    placeholder="recruiter@antigravity.ai"
+                  />
+                </div>
+
+                <div className="text-left">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
+                    placeholder="••••••••"
+                  />
+                </div>
+
+                <button
+                  disabled={isLoggingIn}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50 mt-2"
+                >
+                  {isLoggingIn ? (
+                    <><LoaderCircle className="animate-spin" size={18} /> Processing...</>
+                  ) : isSignUp ? (
+                    "Create Recruiter Account"
+                  ) : (
+                    "Sign In to Workspace"
+                  )}
+                </button>
+              </form>
+
+              <div className="border-t border-slate-800 pt-5 text-center">
+                <button
+                  onClick={() => {
+                    setIsSignUp(!isSignUp);
+                    setError("");
+                    setNotice("");
+                  }}
+                  className="text-xs font-bold text-sky-400 hover:underline"
+                >
+                  {isSignUp ? "Already have an account? Sign In" : "Need a recruiter account? Sign Up"}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -756,28 +853,40 @@ export default function App() {
     <div className="min-h-screen bg-[#060916] text-slate-100 selection:bg-sky-400/30">
       <header className="border-b border-slate-800/80 bg-[#090d1c]/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <button onClick={() => navigate("welcome")} className="flex items-center gap-3 text-left">
+          <button onClick={() => navigate(userRole === "candidate" ? "candidate-launcher" : "welcome")} className="flex items-center gap-3 text-left">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/20">
               <Sparkles size={18} className="text-slate-950" />
             </span>
             <span>
               <strong className="block text-sm tracking-tight">Antigravity ATS</strong>
-              <small className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">Enterprise AI Platform</small>
+              <small className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">
+                {userRole === "candidate" ? "Candidate Portal" : "Enterprise AI Platform"}
+              </small>
             </span>
           </button>
           <div className="flex items-center gap-6">
-            <button
-              onClick={() => navigate("dashboard")}
-              className={`text-xs font-bold transition ${page === "dashboard" ? "text-sky-400" : "text-slate-400 hover:text-slate-200"}`}
-            >
-              📊 Reports Dashboard
-            </button>
-            <span className="hidden text-xs text-slate-500 sm:block">recruiter@antigravity.ai</span>
+            {userRole === "candidate" ? (
+              <button
+                onClick={() => navigate("candidate-launcher")}
+                className={`text-xs font-bold transition ${page === "candidate-launcher" ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"}`}
+              >
+                🎙️ Candidate Interview Room
+              </button>
+            ) : (
+              <button
+                onClick={() => navigate("dashboard")}
+                className={`text-xs font-bold transition ${page === "dashboard" ? "text-sky-400" : "text-slate-400 hover:text-slate-200"}`}
+              >
+                📊 Reports Dashboard
+              </button>
+            )}
+            <span className="hidden text-xs text-slate-500 sm:block">{currentUserEmail}</span>
             <button
               onClick={() => {
                 setIsAuthenticated(false);
                 localStorage.removeItem("ats_auth");
                 localStorage.removeItem("ats_token");
+                localStorage.removeItem("ats_user_role");
               }}
               className="text-xs font-bold text-slate-400 hover:text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition"
             >
@@ -787,7 +896,7 @@ export default function App() {
         </div>
       </header>
 
-      {page !== "dashboard" && (
+      {page !== "dashboard" && page !== "candidate-launcher" && userRole !== "candidate" && (
         <nav aria-label="Workflow progress" className="mx-auto max-w-5xl px-6 pt-8">
           <ol className="grid grid-cols-4 gap-2">
           {pages.map((item, index) => {
@@ -810,6 +919,81 @@ export default function App() {
         <section className="w-full">
           {error && <Message kind="error" text={error} />}
           {notice && <Message kind="notice" text={notice} />}
+
+          {page === "candidate-launcher" && (
+            <div className="mx-auto max-w-3xl rounded-3xl border border-slate-800 bg-[#0b1022] p-8 shadow-2xl shadow-black/20 sm:p-10 text-left">
+              <div className="flex flex-wrap items-start justify-between border-b border-slate-800 pb-6 mb-8 gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-400 border border-emerald-500/20 mb-3">
+                    <Sparkles size={13} /> AI Technical Assessment Room
+                  </span>
+                  <h1 className="text-3xl font-bold tracking-tight text-white">Welcome, Candidate</h1>
+                  <p className="mt-2 text-sm text-slate-400">Session ID: <strong className="text-sky-300">{candidateSessionId || "demo-session-123"}</strong></p>
+                </div>
+                <div className="text-left sm:text-right">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-widest block">Format</span>
+                  <strong className="text-sm font-semibold text-slate-300">Voice-to-Voice AI Interview</strong>
+                </div>
+              </div>
+
+              {/* Hardware & System Checklist Grid */}
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-emerald-400" /> System Readiness Checklist
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mb-8">
+                <div className="rounded-2xl border border-slate-800 bg-[#070b19] p-4 flex items-center gap-3">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <CheckCircle2 size={20} />
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-bold text-white">Microphone & Speaker</strong>
+                    <span className="text-[11px] text-slate-500">Audio devices detected</span>
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-slate-800 bg-[#070b19] p-4 flex items-center gap-3">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <CheckCircle2 size={20} />
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-bold text-white">Webcam Stream</strong>
+                    <span className="text-[11px] text-slate-500">HD preview active</span>
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-slate-800 bg-[#070b19] p-4 flex items-center gap-3">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <CheckCircle2 size={20} />
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-bold text-white">Connection Speed</strong>
+                    <span className="text-[11px] text-slate-500">Low latency websocket</span>
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-slate-800 bg-[#070b19] p-4 flex items-center gap-3">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <Shield size={20} />
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-bold text-white">Focus Telemetry</strong>
+                    <span className="text-[11px] text-slate-500">Keep tab active</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Big Launch Button */}
+              <div className="text-center rounded-2xl border border-slate-800 bg-gradient-to-br from-[#090d1f] to-[#0d162d] p-8 shadow-xl">
+                <h3 className="text-xl font-bold text-white mb-2">Ready to start your interview?</h3>
+                <p className="text-xs text-slate-400 max-w-md mx-auto mb-6">Clicking the button below will launch your live virtual technical assessment in a dedicated window.</p>
+                <a
+                  href={`${API_BASE}/static/index.html?session_id=${encodeURIComponent(candidateSessionId || 'demo-session-123')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 px-8 py-4 text-base font-extrabold text-slate-950 shadow-xl shadow-emerald-500/25 transition hover:scale-[1.02] hover:bg-emerald-300"
+                >
+                  <Sparkles size={20} /> Join Virtual AI Technical Interview Room <ArrowRight size={20} />
+                </a>
+              </div>
+            </div>
+          )}
 
           {page === "welcome" && (
             <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
