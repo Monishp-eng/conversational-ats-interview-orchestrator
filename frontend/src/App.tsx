@@ -1294,22 +1294,23 @@ export default function App() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Step 3 of 3</p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Interview plan</h1>
               {plan && (
-                <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-sky-500/10 p-6 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+                <div className="mt-6 rounded-2xl border border-sky-500/20 bg-sky-500/5 p-6 flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30 mb-2">
-                      <Sparkles size={13} /> Interview Plan Ready
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-400 border border-sky-400/20 mb-2">
+                      <Sparkles size={13} /> Assessment Invitation Dispatched
                     </span>
-                    <h2 className="text-xl font-extrabold text-white">Candidate Assessment Room</h2>
-                    <p className="text-xs text-slate-300 mt-1">Invitation email queued. You can also launch the virtual interview room directly below.</p>
+                    <h2 className="text-lg font-bold text-white">Invitation Email Sent to Candidate</h2>
+                    <p className="text-xs text-slate-400 mt-1">An invitation email with Session ID <strong className="text-sky-300">{plan.session_id}</strong> has been dispatched to the candidate email on file.</p>
                   </div>
-                  <a 
-                    href={`${API_BASE}/static/index.html?session_id=${plan.session_id}&candidate_id=${selectedCandidate?.candidate_id || ''}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-6 py-3.5 text-sm font-black text-slate-950 transition hover:scale-105 shadow-xl shadow-emerald-500/25"
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(plan.session_id);
+                      setNotice(`Session ID ${plan.session_id} copied to clipboard! Candidate can enter this in the Candidate Portal.`);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#080c19] px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
                   >
-                    <Sparkles size={18} /> Start Candidate Interview <ArrowRight size={18} />
-                  </a>
+                    📋 Copy Candidate Session ID
+                  </button>
                 </div>
               )}
               {!plan && <div className="mt-8 flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700 bg-[#080c19] text-center"><LoaderCircle className="animate-spin text-sky-300" size={28} /><h2 className="mt-4 text-sm font-bold text-white">Preparing the interview plan</h2><p className="mt-2 max-w-md text-xs leading-5 text-slate-500">The accepted profile is being grounded with resume context and converted into interview objectives. Check {planAttempts + 1}.</p></div>}
@@ -1317,16 +1318,7 @@ export default function App() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <button onClick={() => navigate("review")} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"><ArrowLeft size={16} /> Back to applications</button>
                 {plan && <button onClick={() => { setPlan(null); setPlanAttempts(0); }} className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 px-4 py-2.5 text-sm font-bold text-sky-300 transition hover:bg-sky-400/10"><RefreshCw size={16} /> Refresh plan</button>}
-                {plan && (
-                  <a 
-                    href={`http://localhost:8000/static/index.html?session_id=${plan.session_id}&candidate_id=${selectedCandidate?.candidate_id}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:from-sky-300 hover:to-indigo-400 shadow-lg shadow-sky-500/20"
-                  >
-                    🎙️ Start Candidate Interview
-                  </a>
-                )}
+                <button onClick={() => navigate("dashboard")} className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-sky-300">📊 Go to Recruiter Dashboard</button>
               </div>
             </div>
           )}
