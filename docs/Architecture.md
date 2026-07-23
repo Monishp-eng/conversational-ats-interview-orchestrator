@@ -1,10 +1,12 @@
 # System & Workflow Architecture: Enterprise AI ATS Orchestrator
 
-This document contains the authoritative **System Architecture** and **Workflow Architecture** for the Enterprise Conversational AI ATS & Technical Interview Orchestrator.
+This document contains the authoritative **System Architecture** and **Workflow Architecture** for the Enterprise Conversational AI ATS & Technical Interview Orchestrator, combining visual flowcharts, sequence diagrams, and detailed technical word documentation.
 
 ---
 
 ## 🏛️ 1. SYSTEM ARCHITECTURE
+
+### **1.1 Visual Microservice Flowchart (Mermaid)**
 
 ```mermaid
 flowchart TB
@@ -75,9 +77,50 @@ flowchart TB
 
 ---
 
+### **1.2 Structural System Block Diagram**
+
+```
++---------------------------------------------------------------------------------------------------+
+|                                      CLIENT LAYER (FRONTEND)                                      |
+|  +-----------------------------------+     +---------------------------------------------------+  |
+|  |     React 18 + Vite Dashboard     |     |       Candidate Virtual Room (index.html)         |  |
+|  | (Recruiter Ingestion & Analytics) |     |  - WebSpeech STT/TTS (10s Pause Protection Buffer)|  |
+|  +-----------------------------------+     |  - HTML5 MediaRecorder (Continuous WebM Recording)|  |
+|                                            +---------------------------------------------------+  |
++--------------------------------------------------|------------------------------------------------+
+                                                   | HTTP / REST Calls
+                                                   v
++---------------------------------------------------------------------------------------------------+
+|                                     API GATEWAY & ROUTER LAYER                                    |
+|                              FastAPI Gateway (Port 8000) + CORS + JWT                             |
++--------------------------------------------------|------------------------------------------------+
+                                                   | Microservice Routing
+                                                   v
++---------------------------------------------------------------------------------------------------+
+|                                  MICROSERVICE AGENT PIPELINE CLUSTER                              |
+|  [Auth Agent] --------> [Resume Screening Agent] -------> [Planner Agent]                         |
+|                                |                                 |                                |
+|                                v                                 v                                |
+|  [RAG Agent] <---------> [Conversational AI Conductor] ----> [LangGraph Orchestrator]             |
+|                                                                  |                                |
+|                                                                  +---> [Technical Eval Agent]     |
+|                                                                  +---> [Integrity Agent]          |
+|                                                                  +---> [Decision Reporting Agent] |
+|                                                                  +---> [Notification SMTP Agent]  |
++--------------------------------------------------|------------------------------------------------+
+                                                   | Database & Vector Storage
+                                                   v
++---------------------------------------------------------------------------------------------------+
+|                                     PERSISTENCE & STORAGE LAYER                                   |
+|  SQLAlchemy ORM (SQLite / PostgreSQL)   |   Milvus Vector DB (RAG)   |   Local Video File Storage   |
++---------------------------------------------------------------------------------------------------+
+```
+
+---
+
 ## 🔄 2. WORKFLOW ARCHITECTURE
 
-### **2.1 High-Level Phase Workflow Diagram**
+### **2.1 End-to-End Phase Flowchart Diagram (Mermaid)**
 
 ```mermaid
 flowchart TD
@@ -131,7 +174,7 @@ flowchart TD
 
 ---
 
-### **2.2 Sequential Candidate Journey Sequence Diagram**
+### **2.2 Candidate Journey Sequence Diagram (Mermaid)**
 
 ```mermaid
 sequenceDiagram
@@ -186,7 +229,65 @@ sequenceDiagram
 
 ---
 
-## 🛠️ 3. TECHNOLOGY STACK & COMPONENT MAPPING
+## 📝 3. COMPREHENSIVE WORD DOCUMENTATION & STAGE BREAKDOWN
+
+---
+
+### **PHASE 1: CANDIDATE RESUME INGESTION & ATS SCREENING**
+* **1. Upload**: Recruiter uploads candidate PDF resume and enters a target Job Description.
+* **2. Extraction**: System executes **PyMuPDF (`fitz`)** text parsing and **Regex pattern matching** to extract:
+  - Candidate Full Name
+  - Primary Email Address
+  - Phone Number
+* **3. ATS Scoring**: Computes a **deterministic ATS Match Score** evaluating:
+  - Required Skill Coverage
+  - Hard / Soft Keyword Matches
+  - Experience & Project Relevance
+* **4. Persistence**: Saves candidate state to the relational database via **SQLAlchemy ORM**.
+
+---
+
+### **PHASE 2: GROUNDED PLANNING & LIVE EMAIL DISPATCH**
+* **1. Planner Agent**: Generates a **5-stage grounded interview plan** tailored specifically to the candidate's verified projects (e.g. AskVerse RAG, Qiskit Quantum Engine).
+* **2. RAG Indexer**: Chunks resume text into 384-dimensional dense vectors using **SentenceTransformers (`all-MiniLM-L6-v2`)** and stores them in **Milvus Vector DB**.
+* **3. Notification Agent**: Renders Jinja2 HTML email templates.
+* **4. Live SMTP Dispatch**: Sends candidate invitation email directly to the candidate's inbox via **Gmail SMTP (`smtp.gmail.com:587`)** containing a unique candidate magic link.
+
+---
+
+### **PHASE 3: REAL-TIME PROCTORED VIRTUAL ASSESSMENT**
+* **1. Hardware Check**: Verifies camera, microphone, and browser permissions.
+* **2. Video/Audio Capture**: Starts continuous proctored recording via **HTML5 MediaRecorder API**.
+* **3. Turn 0 (AI Greeting)**: AI Interviewer speaks opening greeting using **Browser WebSpeech TTS**.
+* **4. 5-Turn Adaptive Interview Loop**:
+  - **Speech-to-Text**: Captures candidate voice with continuous `isFinal` sentence accumulation.
+  - **Pause Protection**: **10-second silence buffer** and **`🧠 Pause & Think`** mode prevent premature question skipping.
+  - **RAG Grounding**: Conductor Agent queries RAG for project context.
+  - **Adaptive Difficulty**: Dynamically adjusts question difficulty (`Normal` $\rightarrow$ `Increased` / `Decreased`).
+
+---
+
+### **PHASE 4: POST-INTERVIEW LANGGRAPH ORCHESTRATION**
+* **1. State Machine Trigger**: Upon 5th turn completion, saves full transcript messages and triggers **LangGraph Orchestrator**.
+* **2. Technical Evaluation Agent**: Computes code correctness & technical accuracy scores.
+* **3. Communication & Integrity Agent**: Monitors speech fluency and proctoring integrity index.
+* **4. Decision & Reporting Agent**: Aggregates weighted scorecard:
+  - **Resume ATS Score**: `15%`
+  - **Technical Evaluation**: `35%`
+  - **Communication Fluency**: `25%`
+  - **Proctoring Integrity**: `25%`
+* **5. LLM Synthesis**: Generates hiring recommendation (`Strong Hire`, `Hire`, `Hold`, `Reject`) with structured rationale.
+
+---
+
+### **PHASE 5: RECRUITER REPORTING DASHBOARD**
+* **1. Metric Rings**: Renders visual score breakdown rings and metric progress bars.
+* **2. Selection Decision Reasoning Card**: Highlights the AI Hiring Committee's structured rationale.
+* **3. Full Interview Chat Transcript**: Displays complete turn-by-turn dialogue stream between AI Interviewer and Candidate with timestamps and role badges.
+
+---
+
+## 🛠️ 4. TECHNOLOGY STACK & COMPONENT MAPPING
 
 | Architectural Layer | Technology Selected | Technical Rationale & Use Case |
 | :--- | :--- | :--- |
@@ -206,7 +307,7 @@ sequenceDiagram
 
 ---
 
-## 💡 4. CORE BUSINESS USE CASES
+## 💡 5. CORE BUSINESS USE CASES
 
 > [!IMPORTANT]
 > **Use Case 1: Automated Resume Screening & ATS Match**
