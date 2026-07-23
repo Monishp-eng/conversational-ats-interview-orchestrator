@@ -37,6 +37,12 @@ interface SessionReport {
     summary: string;
   };
   created_at?: string;
+  messages?: Array<{
+    sender: string;
+    content: string;
+    audio_url?: string;
+    created_at?: string;
+  }>;
 }
 
 interface EvalWeights {
@@ -1565,9 +1571,74 @@ export default function App() {
                           </div>
                         </div>
 
+                        {/* ── Selection Decision & Hiring Reasoning ── */}
+                        <div className="rounded-2xl border border-sky-500/20 bg-[#0b1022] p-6 shadow-xl relative overflow-hidden">
+                          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-400 via-indigo-500 to-emerald-400" />
+                          <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sky-400 mb-3">
+                            <BrainCircuit size={16} /> Selection & Hiring Decision Reasoning
+                          </h3>
+                          <div className="rounded-xl border border-slate-800 bg-[#070b19] p-5">
+                            <p className="text-sm leading-relaxed text-slate-200">
+                              {selectedReport.report_json?.summary || "No specific decision reasoning was generated for this session."}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* ── Full Interview Chat Transcript Stream ── */}
+                        <div className="rounded-2xl border border-slate-800 bg-[#0b1022] p-6 space-y-4">
+                          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                            <div>
+                              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+                                <Sparkles size={16} /> Full Interview Chat Transcript
+                              </h3>
+                              <p className="text-xs text-slate-500 mt-1">Complete turn-by-turn dialogue between Candidate and AI Technical Interviewer</p>
+                            </div>
+                            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-400 border border-emerald-500/20">
+                              {selectedReport.messages?.length || 0} Messages Recorded
+                            </span>
+                          </div>
+
+                          <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
+                            {(selectedReport.messages || []).map((msg, idx) => {
+                              const isInterviewer = msg.sender === "interviewer";
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`flex flex-col ${isInterviewer ? "items-start" : "items-end"}`}
+                                >
+                                  <div className="flex items-center gap-2 mb-1 text-[11px] font-bold text-slate-400">
+                                    <span>{isInterviewer ? "🎙️ AI Technical Interviewer" : "🗣️ Candidate"}</span>
+                                    {msg.created_at && (
+                                      <span className="text-[10px] text-slate-600">
+                                        {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div
+                                    className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed shadow-lg ${
+                                      isInterviewer
+                                        ? "rounded-tl-none border border-slate-800 bg-[#080c19] text-slate-200"
+                                        : "rounded-tr-none border border-sky-500/30 bg-sky-500/10 text-sky-100"
+                                    }`}
+                                  >
+                                    {msg.content}
+                                  </div>
+                                </div>
+                              );
+                            })}
+
+                            {(!selectedReport.messages || selectedReport.messages.length === 0) && (
+                              <div className="py-8 text-center border border-dashed border-slate-800 rounded-xl text-xs text-slate-500">
+                                No transcript messages recorded for this session yet.
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Raw Report JSON Collapsible */}
                         <div className="rounded-2xl border border-slate-800 bg-[#0b1022] p-5">
-                          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400 mb-3">Raw Report JSON</h3>
-                          <pre className="p-4 bg-slate-950/60 rounded-xl overflow-x-auto text-[11px] font-mono text-slate-300 leading-relaxed max-h-60">
+                          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500 mb-3">Raw Diagnostics JSON</h3>
+                          <pre className="p-4 bg-slate-950/60 rounded-xl overflow-x-auto text-[11px] font-mono text-slate-400 leading-relaxed max-h-48">
                             {JSON.stringify(selectedReport.report_json, null, 2)}
                           </pre>
                         </div>

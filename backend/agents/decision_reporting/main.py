@@ -68,6 +68,7 @@ class SessionReport(BaseModel):
     decision: Optional[str]
     report_json: Optional[Dict[str, Any]]
     created_at: Optional[str]
+    messages: Optional[List[Dict[str, Any]]] = []
 
 class WeightsModel(BaseModel):
     resume: float
@@ -554,6 +555,19 @@ def get_session_report(session_id: str, db: Session = Depends(get_db)):
             detail=f"No evaluation report found for session {session_id}",
         )
 
+    # Query conversation messages for the chat transcript view
+    from backend.shared.models.db_models import Message
+    msg_rows = db.query(Message).filter(Message.session_id == session_id).order_by(Message.created_at.asc()).all()
+    messages_list = [
+        {
+            "sender": m.sender,
+            "content": m.content,
+            "audio_url": m.audio_url,
+            "created_at": m.created_at.isoformat() if m.created_at else None
+        }
+        for m in msg_rows
+    ]
+
     return SessionReport(
         session_id=eval_row.session_id,
         resume_score=eval_row.resume_score or 0.0,
@@ -564,6 +578,7 @@ def get_session_report(session_id: str, db: Session = Depends(get_db)):
         decision=eval_row.final_decision,
         report_json=eval_row.report_json,
         created_at=eval_row.created_at.isoformat() if eval_row.created_at else None,
+        messages=messages_list
     )
 
 
