@@ -924,8 +924,26 @@ async def screen_resume(
                 cleaned.append(cleaned_item)
         return cleaned
 
-    name = analysis.get("candidate_name") or "Candidate " + str(uuid.uuid4())[:8]
-    email = analysis.get("candidate_email") or f"candidate_{str(uuid.uuid4())[:8]}@example.com"
+    # Extract email and name directly from resume text as deterministic fallback
+    extracted_email = None
+    email_match = re.search(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', resume_text)
+    if email_match:
+        extracted_email = email_match.group(0).strip()
+
+    email = analysis.get("candidate_email")
+    if not email or "@example.com" in email:
+        email = extracted_email or f"candidate_{str(uuid.uuid4())[:8]}@example.com"
+
+    name = analysis.get("candidate_name")
+    if not name or name.startswith("Candidate "):
+        lines = [line.strip() for line in resume_text.splitlines() if line.strip()]
+        if lines:
+            first_line = lines[0]
+            if len(first_line) < 50 and "@" not in first_line and "http" not in first_line:
+                name = first_line
+    if not name:
+        name = "Candidate " + str(uuid.uuid4())[:8]
+
     phone = analysis.get("candidate_phone")
     ats_score = float(analysis["ats_score"])
     summary = analysis.get("resume_summary") or (
