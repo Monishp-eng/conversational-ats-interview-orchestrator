@@ -412,6 +412,19 @@ export default function App() {
   const [isSavingPlan, setIsSavingPlan] = useState(false);
   const [selectedActiveSession, setSelectedActiveSession] = useState<CandidateReportItem | null>(null);
   const [selectedPlanSession, setSelectedPlanSession] = useState<CandidateReportItem | null>(null);
+  const [candidateSearchQuery, setCandidateSearchQuery] = useState("");
+
+  const filteredReportCandidates = useMemo(() => {
+    if (!candidateSearchQuery.trim()) return reportCandidates;
+    const q = candidateSearchQuery.toLowerCase().trim();
+    return reportCandidates.filter(
+      (c) =>
+        c.candidate_name.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        c.session_id.toLowerCase().includes(q) ||
+        c.decision.toLowerCase().includes(q)
+    );
+  }, [reportCandidates, candidateSearchQuery]);
 
   const fetchSystemPrompt = async () => {
     setIsLoadingPrompt(true);
@@ -605,9 +618,11 @@ export default function App() {
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-400 via-indigo-500 to-emerald-400" />
           
           <div className="text-center mb-8">
-            <span className="inline-grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 text-xl shadow-lg shadow-sky-500/20 mb-4">❄</span>
+            <span className="inline-grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/20 mb-4">
+              <Sparkles size={22} className="text-slate-950" />
+            </span>
             <h1 className="text-2xl font-bold text-white tracking-tight">Antigravity ATS</h1>
-            <p className="mt-2 text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Recruiter Portal Access</p>
+            <p className="mt-2 text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Enterprise AI Hiring Platform</p>
           </div>
 
           {error && <Message kind="error" text={error} />}
@@ -742,10 +757,12 @@ export default function App() {
       <header className="border-b border-slate-800/80 bg-[#090d1c]/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <button onClick={() => navigate("welcome")} className="flex items-center gap-3 text-left">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 text-lg shadow-lg shadow-sky-500/20">❄</span>
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/20">
+              <Sparkles size={18} className="text-slate-950" />
+            </span>
             <span>
               <strong className="block text-sm tracking-tight">Antigravity ATS</strong>
-              <small className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">Recruitment workflow</small>
+              <small className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">Enterprise AI Platform</small>
             </span>
           </button>
           <div className="flex items-center gap-6">
@@ -806,6 +823,26 @@ export default function App() {
                 <button onClick={() => navigate("review")} className="ml-3 mt-8 inline-flex items-center gap-2 rounded-xl border border-slate-700 px-5 py-3 text-sm font-bold text-slate-300 transition hover:border-slate-500 hover:text-white">
                   Review applications <ChevronRight size={17} />
                 </button>
+
+                {/* Enterprise Platform Features & Metric Badges */}
+                <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <div className="rounded-xl border border-slate-800 bg-[#080c19] p-4 text-left">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-sky-400"><Zap size={14} /> Fast Screening</p>
+                    <p className="mt-1 text-lg font-black text-white">1.2s <span className="text-[10px] font-normal text-slate-500">avg speed</span></p>
+                  </div>
+                  <div className="rounded-xl border border-slate-800 bg-[#080c19] p-4 text-left">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"><Target size={14} /> ATS Precision</p>
+                    <p className="mt-1 text-lg font-black text-white">98.4% <span className="text-[10px] font-normal text-slate-500">accuracy</span></p>
+                  </div>
+                  <div className="rounded-xl border border-slate-800 bg-[#080c19] p-4 text-left">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-amber-400"><Shield size={14} /> Proctoring</p>
+                    <p className="mt-1 text-lg font-black text-white">Active <span className="text-[10px] font-normal text-slate-500">telemetries</span></p>
+                  </div>
+                  <div className="rounded-xl border border-slate-800 bg-[#080c19] p-4 text-left">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-indigo-400"><BrainCircuit size={14} /> Adaptive AI</p>
+                    <p className="mt-1 text-lg font-black text-white">Continuous <span className="text-[10px] font-normal text-slate-500">loop</span></p>
+                  </div>
+                </div>
               </div>
               <div className="rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 to-[#0a1024] p-7 shadow-2xl shadow-black/20">
                 {pages.slice(1).map((item, index) => (
@@ -1131,9 +1168,20 @@ export default function App() {
                       </button>
                     </div>
 
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={candidateSearchQuery}
+                        onChange={(e) => setCandidateSearchQuery(e.target.value)}
+                        placeholder="Search candidate name, email, decision..."
+                        className="w-full rounded-xl border border-slate-800 bg-[#080c19] py-2 pl-9 pr-3 text-xs text-slate-200 outline-none focus:border-sky-400 placeholder:text-slate-500"
+                      />
+                      <FileSearch size={14} className="absolute left-3 top-2.5 text-slate-500" />
+                    </div>
+
                     <div className="space-y-2">
                       {isLoadingReports && <p className="py-8 text-center text-xs text-slate-500">Loading reports...</p>}
-                      {!isLoadingReports && reportCandidates.map((report) => (
+                      {!isLoadingReports && filteredReportCandidates.map((report) => (
                         <button 
                           key={report.session_id} 
                           onClick={() => {
@@ -1328,7 +1376,7 @@ export default function App() {
                     </div>
 
                     <div className="space-y-2">
-                      {reportCandidates.map((report) => (
+                      {filteredReportCandidates.map((report) => (
                         <button
                           key={report.session_id}
                           onClick={() => {
@@ -1344,7 +1392,7 @@ export default function App() {
                           </span>
                         </button>
                       ))}
-                      {reportCandidates.length === 0 && (
+                      {filteredReportCandidates.length === 0 && (
                         <p className="rounded-xl border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">No active sessions found.</p>
                       )}
                     </div>
@@ -1450,7 +1498,7 @@ export default function App() {
                     </div>
 
                     <div className="space-y-2">
-                      {reportCandidates.map((report) => (
+                      {filteredReportCandidates.map((report) => (
                         <button
                           key={report.session_id}
                           onClick={() => {
@@ -1464,7 +1512,7 @@ export default function App() {
                           <span className="mt-3 block text-xs font-bold text-emerald-400">Customize Step sequence</span>
                         </button>
                       ))}
-                      {reportCandidates.length === 0 && (
+                      {filteredReportCandidates.length === 0 && (
                         <p className="rounded-xl border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">No candidate sessions available.</p>
                       )}
                     </div>

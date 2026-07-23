@@ -1229,7 +1229,7 @@ async def process_decision(
         # 4. Trigger Invitation Email asynchronously (Jinja2 template)
         email_data = {
             "candidate_name": cand.full_name,
-            "role_name": "SWE Intern (AI/ML) - EMEA at Snowflake",
+            "role_name": "AI/ML Software Engineer",
             "interview_date": datetime.now().strftime("%d %b %Y"),
             "start_url": interview_link
         }
