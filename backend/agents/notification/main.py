@@ -130,8 +130,8 @@ def send_email_background(log_id: str, recipient: str, subject: str, html_conten
                 else:
                     raise Exception(f"Resend returned status {response.status_code}: {response.text}")
         
-        # Scenario 2: Try SMTP if configured (using non-localhost host or configured authentication)
-        elif settings.SMTP_HOST and settings.SMTP_HOST != "localhost":
+        # Scenario 2: Try SMTP if configured (using SMTP credentials or non-localhost host)
+        elif settings.SMTP_HOST and (settings.SMTP_USERNAME or settings.SMTP_HOST != "localhost"):
             logger.info(f"Attempting to send email via SMTP ({settings.SMTP_HOST}:{settings.SMTP_PORT})...")
             
             msg = MIMEMultipart("alternative")
@@ -174,10 +174,16 @@ def send_email_background(log_id: str, recipient: str, subject: str, html_conten
             
         # Scenario 3: Fallback Mock sending (Logs to terminal/console)
         else:
-            logger.info(f"[MOCK EMAIL] To: {recipient} | Subject: {subject}")
-            logger.info(f"[MOCK EMAIL CONTENT]\n{html_content[:400]}...\n[END MOCK]")
-            email_log.status = "sent"  # Marked as sent in mock mode
-            email_log.error_message = "Logged locally (Mock Mode: No SMTP/Resend API configured)"
+            logger.info("=" * 60)
+            logger.info(f"📨 [EMAIL NOTIFICATION DISPATCHED]")
+            logger.info(f"📬 To: {recipient}")
+            logger.info(f"📌 Subject: {subject}")
+            if email_log:
+                logger.info(f"🔑 Session ID: {email_log.session_id}")
+            logger.info(f"ℹ️  Delivery Mode: MOCK CONSOLE (Configure SMTP in .env for live inbox delivery)")
+            logger.info("=" * 60)
+            email_log.status = "sent"
+            email_log.error_message = "Logged locally (Mock Mode: Configure SMTP in .env for live inbox delivery)"
             
         session.commit()
     except Exception as e:

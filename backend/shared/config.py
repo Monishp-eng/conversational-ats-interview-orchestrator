@@ -57,8 +57,8 @@ class SharedSettings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=120, description="JWT session token duration in minutes")
 
     # Email / Notification Configurations
-    SMTP_HOST: str = Field(default="localhost", description="SMTP server host")
-    SMTP_PORT: int = Field(default=1025, description="SMTP server port")
+    SMTP_HOST: str = Field(default="smtp.gmail.com", description="SMTP server host")
+    SMTP_PORT: int = Field(default=587, description="SMTP server port")
     SMTP_USERNAME: Optional[str] = Field(default=None, description="SMTP authentication username")
     SMTP_PASSWORD: Optional[str] = Field(default=None, description="SMTP authentication password")
     SMTP_FROM_EMAIL: str = Field(default="noreply@example.com", description="Default sender email address")
