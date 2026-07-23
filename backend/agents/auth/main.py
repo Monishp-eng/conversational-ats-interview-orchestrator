@@ -28,6 +28,39 @@ app = FastAPI(title="Authentication Agent")
 # Create database tables if they don't exist
 Base.metadata.create_all(bind=engine)
 
+def seed_default_accounts():
+    db: Session = next(get_db())
+    try:
+        # Seed default recruiter account
+        recruiter = db.query(Candidate).filter(Candidate.email == "recruiter@ai-ats.com").first()
+        if not recruiter:
+            recruiter = Candidate(
+                email="recruiter@ai-ats.com",
+                password_hash=hash_password("password123"),
+                full_name="Recruiter Admin",
+                role="recruiter"
+            )
+            db.add(recruiter)
+
+        # Seed default candidate account
+        cand = db.query(Candidate).filter(Candidate.email == "candidate@example.com").first()
+        if not cand:
+            cand = Candidate(
+                email="candidate@example.com",
+                password_hash=hash_password("password123"),
+                full_name="Demo Candidate",
+                role="candidate"
+            )
+            db.add(cand)
+
+        db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
+
+seed_default_accounts()
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
@@ -52,7 +85,7 @@ async def signup(
             detail="Email already registered",
         )
 
-    role = "recruiter" if (payload.email.endswith("@antigravity.ai") or payload.email.endswith("@recruiter.com") or "recruiter" in payload.email.lower()) else "candidate"
+    role = "recruiter" if (payload.email.endswith("@ai-ats.com") or payload.email.endswith("@recruiter.com") or "recruiter" in payload.email.lower()) else "candidate"
     candidate = Candidate(
         email=payload.email,
         password_hash=hash_password(payload.password),

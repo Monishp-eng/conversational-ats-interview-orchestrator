@@ -127,7 +127,7 @@ export default function App() {
   const [loginPassword, setLoginPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [currentUserEmail, setCurrentUserEmail] = useState(() => {
-    return localStorage.getItem("ats_email") || "recruiter@antigravity.ai";
+    return localStorage.getItem("ats_email") || "recruiter@ai-ats.com";
   });
   const [isSignUp, setIsSignUp] = useState(false);
   const [signUpName, setSignUpName] = useState("");
@@ -626,7 +626,7 @@ export default function App() {
             <span className="inline-grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/20 mb-4">
               <Sparkles size={22} className="text-slate-950" />
             </span>
-            <h1 className="text-2xl font-bold text-white tracking-tight">Antigravity ATS</h1>
+            <h1 className="text-2xl font-bold text-white tracking-tight">AI ATS Orchestrator</h1>
             <p className="mt-2 text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Enterprise AI Hiring Platform</p>
           </div>
 
@@ -824,7 +824,7 @@ export default function App() {
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
-                    placeholder="recruiter@antigravity.ai"
+                    placeholder="recruiter@ai-ats.com"
                   />
                 </div>
 
@@ -882,7 +882,7 @@ export default function App() {
               <Sparkles size={18} className="text-slate-950" />
             </span>
             <span>
-              <strong className="block text-sm tracking-tight">Antigravity ATS</strong>
+              <strong className="block text-sm tracking-tight">AI ATS Orchestrator</strong>
               <small className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">
                 {userRole === "candidate" ? "Candidate Portal" : "Enterprise AI Platform"}
               </small>
