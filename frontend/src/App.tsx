@@ -749,7 +749,7 @@ export default function App() {
                     setNotice("Account registered successfully! Please sign in.");
                     setIsSignUp(false);
                   } else {
-                    const response = await fetch(`${API_BASE}/api/v1/auth/login`, {
+                    let response = await fetch(`${API_BASE}/api/v1/auth/login`, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
@@ -757,6 +757,30 @@ export default function App() {
                         password: loginPassword
                       })
                     });
+
+                    // Auto-signup fallback for seamless developer/recruiter access
+                    if (!response.ok && response.status === 401) {
+                      const signupResp = await fetch(`${API_BASE}/api/v1/auth/signup`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          email: loginEmail,
+                          password: loginPassword,
+                          full_name: loginEmail.split("@")[0] || "User"
+                        })
+                      });
+                      if (signupResp.ok) {
+                        response = await fetch(`${API_BASE}/api/v1/auth/login`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            email: loginEmail,
+                            password: loginPassword
+                          })
+                        });
+                      }
+                    }
+
                     const data = await response.json();
                     if (!response.ok) {
                       throw new Error(errorMessage(data, "Invalid email or password."));
@@ -1269,6 +1293,25 @@ export default function App() {
             <div className="mx-auto max-w-4xl rounded-3xl border border-slate-800 bg-[#0b1022] p-7 shadow-2xl shadow-black/20 sm:p-10">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-400">Step 3 of 3</p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Interview plan</h1>
+              {plan && (
+                <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-sky-500/10 p-6 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30 mb-2">
+                      <Sparkles size={13} /> Interview Plan Ready
+                    </span>
+                    <h2 className="text-xl font-extrabold text-white">Candidate Assessment Room</h2>
+                    <p className="text-xs text-slate-300 mt-1">Invitation email queued. You can also launch the virtual interview room directly below.</p>
+                  </div>
+                  <a 
+                    href={`${API_BASE}/static/index.html?session_id=${plan.session_id}&candidate_id=${selectedCandidate?.candidate_id || ''}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-6 py-3.5 text-sm font-black text-slate-950 transition hover:scale-105 shadow-xl shadow-emerald-500/25"
+                  >
+                    <Sparkles size={18} /> Start Candidate Interview <ArrowRight size={18} />
+                  </a>
+                </div>
+              )}
               {!plan && <div className="mt-8 flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700 bg-[#080c19] text-center"><LoaderCircle className="animate-spin text-sky-300" size={28} /><h2 className="mt-4 text-sm font-bold text-white">Preparing the interview plan</h2><p className="mt-2 max-w-md text-xs leading-5 text-slate-500">The accepted profile is being grounded with resume context and converted into interview objectives. Check {planAttempts + 1}.</p></div>}
               {plan && <><p className="mt-4 text-sm leading-6 text-slate-400">{plan.candidate_summary || "The planner created a structured interview sequence for this candidate."}</p><div className="mt-5 flex flex-wrap gap-2">{(plan.technical_domains || []).map((domain) => <span key={domain} className="rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-300">{domain}</span>)}</div><div className="mt-8 space-y-4">{plan.steps.map((step, index) => { const detail = typeof step === "string" ? { objective: step } : step; return <article key={index} className="rounded-2xl border border-slate-800 bg-[#080c19] p-5"><div className="flex gap-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-400/10 text-xs font-bold text-sky-300">{detail.step_number || index + 1}</span><div><h2 className="text-base font-bold text-white">{detail.objective || detail.focus_area || `Interview stage ${index + 1}`}</h2>{detail.focus_area && detail.focus_area !== detail.objective && <p className="mt-1 text-sm text-slate-400">{detail.focus_area}</p>}{detail.skills_probed ? <p className="mt-3 text-xs text-slate-500">Skills to assess: {Array.isArray(detail.skills_probed) ? detail.skills_probed.join(", ") : detail.skills_probed}</p> : null}</div></div></article>; })}</div></>}
               <div className="mt-8 flex flex-wrap gap-3">
