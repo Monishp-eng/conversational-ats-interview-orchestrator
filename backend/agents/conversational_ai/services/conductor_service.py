@@ -262,7 +262,7 @@ class InterviewConductorService:
 
         # Truncate at script-like autocompletion / roleplay markers
         lower_res = result.lower()
-        markers = ["candidate:", "candidate ", "questions about", "q:", "a:", "\n1.", " 1.", "2.", "3.", "interviewee"]
+        markers = ["candidate:", "candidate ", "candidate's resume context", "questions about", "q:", "a:", "\n1.", " 1.", "2.", "3.", "interviewee"]
         earliest_idx = len(result)
         for marker in markers:
             idx = lower_res.find(marker)
