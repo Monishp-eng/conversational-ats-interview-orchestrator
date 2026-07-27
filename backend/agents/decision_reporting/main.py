@@ -405,7 +405,7 @@ async def generate_report(payload: DecisionRequest, db: Session = Depends(get_db
         "communication_score": communication_score,
         "integrity_score": integrity_score,
     }
-    report_url = f"/static/reports/{payload.session_id}/report.pdf"
+    report_url = f"http://localhost:8000/api/v1/report/pdf/{payload.session_id}"
 
     report_json = {
         "decision": decision,

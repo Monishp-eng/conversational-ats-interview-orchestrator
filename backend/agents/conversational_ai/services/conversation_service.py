@@ -218,7 +218,7 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
                 decision = report_data.get("decision", "Hold")
                 overall_score = report_data.get("overall_score", 0.0)
                 summary = report_data.get("summary", "")
-                report_url = report_data.get("report_url", "")
+                report_url = report_data.get("report_url") or f"http://localhost:8000/api/v1/report/pdf/{session_id}"
                 logger.info(f"Final decision: {decision}, Overall: {overall_score}")
         except Exception as e:
             logger.error(f"Decision & report generation failed: {e}")

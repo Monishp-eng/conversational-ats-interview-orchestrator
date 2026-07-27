@@ -328,7 +328,7 @@ async def notification_node(state: InterviewState) -> Dict[str, Any]:
                         "overall_score": overall_score,
                         "scores": state.get("evaluations", {}),
                         "summary": final_report.get("summary", f"Decision: {decision}"),
-                        "report_url": final_report.get("report_url", ""),
+                        "report_url": final_report.get("report_url") or f"http://localhost:8000/api/v1/report/pdf/{session_id}",
                     },
                     "session_id": session_id,
                 }
