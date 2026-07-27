@@ -50,7 +50,7 @@ async def startup_event():
     except Exception as e:
         logger.error(f"Startup warning: Milvus initialization failed: {e}")
 
-@app.get("/health")
+@app.get("/api/v1/rag/health")
 async def health_check():
     """
     Service health check endpoint.

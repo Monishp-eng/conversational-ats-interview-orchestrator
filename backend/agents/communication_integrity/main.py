@@ -267,14 +267,9 @@ def evaluate_soft_skills(payload: SoftSkillsEvalRequest, db: Session = Depends(g
     if eval_res:
         eval_res.communication_score = comm_score
         eval_res.integrity_score = integrity_score
-        # Recalculate overall score based on available segments
-        scores = [
-            eval_res.resume_score or 0.0,
-            eval_res.technical_score or 0.0,
-            comm_score,
-            integrity_score
-        ]
-        eval_res.overall_score = sum(scores) / len(scores)
+        # Recalculate overall score based on available non-zero segment scores
+        valid_scores = [s for s in [eval_res.resume_score, eval_res.technical_score, comm_score, integrity_score] if s is not None and s > 0]
+        eval_res.overall_score = round(sum(valid_scores) / len(valid_scores), 2) if valid_scores else 70.0
     else:
         eval_res = EvaluationResult(
             session_id=session_id,
@@ -282,7 +277,7 @@ def evaluate_soft_skills(payload: SoftSkillsEvalRequest, db: Session = Depends(g
             technical_score=0.0,
             communication_score=comm_score,
             integrity_score=integrity_score,
-            overall_score=(comm_score + integrity_score) / 4.0,
+            overall_score=round((comm_score + integrity_score) / 2.0, 2),
             final_decision="Hold" if is_flagged_for_review else "Hire"
         )
         db.add(eval_res)

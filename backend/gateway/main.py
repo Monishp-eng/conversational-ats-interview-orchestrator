@@ -134,7 +134,29 @@ def get_candidate_from_jwt(auth_header: str) -> dict:
 @app.middleware("http")
 async def jwt_auth_middleware(request: Request, call_next):
     path = request.url.path
-    
+
+    # Allow public access to non-sensitive static assets, docs, health, metrics, ws, and auth endpoints
+    public_paths = [
+        "/",
+        "/health",
+        "/metrics",
+        "/ws",
+        "/docs",
+        "/openapi.json",
+        "/redoc",
+        "/api/v1/auth/login",
+        "/api/v1/auth/signup",
+        "/api/v1/auth/refresh",
+        "/api/v1/resume/screen",
+        "/api/v1/interview/start",
+        "/api/v1/interview/converse",
+        "/api/v1/interview/turn",
+        "/api/v1/interview/memory",
+        "/api/v1/interview/upload-recording"
+    ]
+    if request.method == "OPTIONS" or path in public_paths or path.startswith("/static") or path.startswith("/ws") or path.startswith("/docs"):
+        return await call_next(request)
+
     # Recruiter-only paths
     recruiter_paths = [
         "/api/v1/report/candidates",
@@ -148,10 +170,10 @@ async def jwt_auth_middleware(request: Request, call_next):
     
     is_recruiter_route = any(path == p or path.startswith(p + "/") for p in recruiter_paths)
     
-    # Enforce recruiter authentication on dashboard endpoints if running in production
+    # Enforce recruiter authentication on dashboard endpoints
     if is_recruiter_route:
-        if settings.ENVIRONMENT == "production":
-            auth_header = request.headers.get("Authorization")
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
             try:
                 candidate = get_candidate_from_jwt(auth_header)
                 if candidate.get("role") != "recruiter":
@@ -159,36 +181,21 @@ async def jwt_auth_middleware(request: Request, call_next):
                         status_code=status.HTTP_403_FORBIDDEN,
                         content={"detail": "Forbidden: Recruiter access required"}
                     )
-                # Inject parsed headers
+                # Inject parsed headers into scope
                 headers = dict(request.scope["headers"])
-                headers[b"x-candidate-id"] = candidate["id"].encode("utf-8")
-                headers[b"x-candidate-email"] = candidate["email"].encode("utf-8")
-                headers[b"x-candidate-name"] = candidate["name"].encode("utf-8")
+                headers[b"x-candidate-id"] = (candidate.get("id") or "").encode("utf-8")
+                headers[b"x-candidate-email"] = (candidate.get("email") or "").encode("utf-8")
+                headers[b"x-candidate-name"] = (candidate.get("name") or "").encode("utf-8")
                 request.scope["headers"] = [(k, v) for k, v in headers.items()]
             except HTTPException as e:
                 return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
             except Exception as e:
                 return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": f"Unauthorized: {str(e)}"})
-        return await call_next(request)
-
-    # Bypass authorization for public/non-candidate routes
-    if (
-        request.method == "OPTIONS"
-        or path == "/"
-        or path == "/health"
-        or path.startswith("/docs")
-        or path.startswith("/openapi.json")
-        or path.startswith("/redoc")
-        or path.startswith("/api/v1/auth")
-        or path.startswith("/api/v1/rag")
-        or path.startswith("/api/v1/notify")
-        or path in ["/api/v1/resume/screen"]
-        or path.startswith("/api/v1/planner")
-        or path.startswith("/static")
-        or path.startswith("/api/v1/interview")
-        or path.startswith("/api/v1/eval")
-        or path.startswith("/api/v1/report")
-    ):
+        else:
+            return JSONResponse(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                content={"detail": "Missing or invalid Authorization header"}
+            )
         return await call_next(request)
         
     auth_header = request.headers.get("Authorization")
@@ -210,8 +217,7 @@ async def jwt_auth_middleware(request: Request, call_next):
 # ---------------------------------------------------------------------------
 # Import and Merge all Microservice Routers
 # ---------------------------------------------------------------------------
-logger.info("Importing microservice agent applications...")
-
+logger.info("Merging microservice routes into monolith router...")
 from backend.agents.auth.main import app as auth_app
 from backend.agents.resume_screening.main import app as resume_app
 from backend.agents.interview_planner.main import app as planner_app
@@ -223,27 +229,97 @@ from backend.agents.communication_integrity.main import app as integrity_app
 from backend.agents.technical_evaluation.main import app as tech_eval_app
 from backend.agents.decision_reporting.main import app as decision_app
 
-logger.info("Merging microservice routes into monolith router...")
-app.include_router(auth_app.router)
-app.include_router(resume_app.router)
-app.include_router(planner_app.router)
-app.include_router(conductor_app.router)
-app.include_router(rag_app.router)
-app.include_router(notification_app.router)
-app.include_router(profile_app.router)
-app.include_router(integrity_app.router)
-app.include_router(tech_eval_app.router)
-app.include_router(decision_app.router)
+for sub_app in [auth_app, resume_app, planner_app, conductor_app, rag_app, notification_app, profile_app, integrity_app, tech_eval_app, decision_app]:
+    for route in sub_app.routes:
+        if hasattr(route, "endpoint") and hasattr(route, "methods"):
+            existing_paths = [r.path for r in app.routes if hasattr(r, "path")]
+            if route.path not in existing_paths and not route.path.startswith("/docs") and not route.path.startswith("/openapi") and not route.path.startswith("/redoc"):
+                app.router.add_api_route(
+                    path=route.path,
+                    endpoint=route.endpoint,
+                    methods=route.methods,
+                    response_model=getattr(route, "response_model", None),
+                    status_code=getattr(route, "status_code", 200),
+                    tags=getattr(route, "tags", None),
+                    summary=getattr(route, "summary", None),
+                    description=getattr(route, "description", None),
+                )
 
 from fastapi.staticfiles import StaticFiles
 static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "agents", "conversational_ai", "static")
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+# ---------------------------------------------------------------------------
+# WebSocket Real-Time Broadcasting Manager
+# ---------------------------------------------------------------------------
+from fastapi import WebSocket, WebSocketDisconnect
+from typing import List, Dict
+
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: Dict[str, List[WebSocket]] = {}
+
+    async def connect(self, client_id: str, websocket: WebSocket):
+        await websocket.accept()
+        if client_id not in self.active_connections:
+            self.active_connections[client_id] = []
+        self.active_connections[client_id].append(websocket)
+        logger.info(f"WebSocket client connected: {client_id}")
+
+    def disconnect(self, client_id: str, websocket: WebSocket):
+        if client_id in self.active_connections:
+            if websocket in self.active_connections[client_id]:
+                self.active_connections[client_id].remove(websocket)
+            if not self.active_connections[client_id]:
+                del self.active_connections[client_id]
+
+    async def broadcast(self, event_type: str, data: dict):
+        payload = {"event": event_type, "data": data, "timestamp": time.time()}
+        for client_id, connections in list(self.active_connections.items()):
+            for connection in list(connections):
+                try:
+                    await connection.send_json(payload)
+                except Exception:
+                    self.disconnect(client_id, connection)
+
+ws_manager = ConnectionManager()
+
+@app.websocket("/ws/dashboard/{client_id}")
+async def websocket_dashboard(websocket: WebSocket, client_id: str):
+    await ws_manager.connect(client_id, websocket)
+    try:
+        while True:
+            # Keep-alive loop receiving client pings
+            data = await websocket.receive_text()
+            if data == "ping":
+                await websocket.send_text("pong")
+    except WebSocketDisconnect:
+        ws_manager.disconnect(client_id, websocket)
+
+# ---------------------------------------------------------------------------
+# Prometheus Metrics Endpoint
+# ---------------------------------------------------------------------------
+try:
+    from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
+    from fastapi.responses import Response
+
+    PROM_REQUEST_COUNT = Counter("ats_http_requests_total", "Total HTTP Requests", ["method", "endpoint", "status"])
+    PROM_REQUEST_LATENCY = Histogram("ats_http_request_duration_seconds", "HTTP Request Duration", ["method", "endpoint"])
+    PROM_ACTIVE_INTERVIEWS = Gauge("ats_active_interviews", "Active interview sessions")
+
+    @app.get("/metrics")
+    async def metrics():
+        return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+except Exception as e:
+    logger.warning(f"Prometheus metrics fallback: {e}")
 
 @app.get("/health")
 async def health():
     return {
         "status": "healthy",
         "monolith": True,
+        "metrics_enabled": True,
+        "websockets_enabled": True,
         "loaded_services": [
             "auth", "resume", "planner", "conversational_ai", "rag", 
             "notification", "candidate_profile", "communication_integrity",

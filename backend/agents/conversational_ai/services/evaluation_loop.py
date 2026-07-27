@@ -39,27 +39,35 @@ class ContinuousEvaluationLoop:
         pending_topics = current_memory.get("pending_topics", [])
 
         # Fast heuristic / LLM evaluation of answer quality & unexpected mentions
+        skills_list = json.dumps(profile_skills) if profile_skills else '["General Technical Skills"]'
+        example_skill = profile_skills[0] if profile_skills else "Python"
         prompt = f"""You are an expert technical interviewer evaluating a candidate's answer during a live voice screening.
 Assess the candidate's response against the last question, update competency signals, and determine if the current topic is complete.
 
 Last AI Question: "{last_question}"
 Candidate Answer: "{candidate_answer}"
 Currently Discussing Topic: "{current_focus}"
+Candidate Profile Skills: {skills_list}
 Already Covered Topics: {json.dumps(topics_covered)}
 Still Missing / Pending Topics: {json.dumps(pending_topics)}
 Current Scores: {json.dumps(current_memory.get('evaluation_signals', {}))}
 
 Output ONLY a JSON object matching this exact structure:
 {{
-  "score_updates": {{"Skill or Competency Name": 85.0}},
-  "strong_areas_added": ["list of demonstrated strong skills"],
-  "weak_areas_added": ["list of struggling skills if any"],
+  "score_updates": {{"{example_skill}": 85.0}},
+  "strong_areas_added": ["list of demonstrated strong skills from Candidate Profile Skills"],
+  "weak_areas_added": ["list of struggling skills if any from Candidate Profile Skills"],
   "difficulty_level": "Increased" | "Normal" | "Decreased",
   "topic_completed": "Exact name of topic if fully evaluated and ready to transition, else null",
   "ready_to_conclude": false
 }}
 
-Rules:
+CRITICAL RULES FOR score_updates:
+- The keys in "score_updates" MUST be actual skill names from the Candidate Profile Skills list above (e.g., "{example_skill}").
+- Do NOT use generic placeholders like "Skill or Competency Name" or "Skill" — always use the real skill name.
+- Score each skill between 0 and 100 based on the candidate's demonstrated knowledge.
+
+Other Rules:
 - If the candidate gives a detailed, architecturally sound explanation (e.g. trade-offs, scaling, failure handling), set difficulty_level to "Increased" (probe architecture/scaling next) and add to strong_areas.
 - If the candidate struggles, says they don't know, or gives a very brief answer, set difficulty_level to "Decreased" (ask simpler hint/question next) and add to weak_areas.
 - If the current topic has been deeply explored across 2+ turns, return topic_completed as "{current_focus}".
@@ -92,7 +100,12 @@ Respond ONLY with the JSON object.
                         "topic_completed": data.get("topic_completed"),
                     }
                     if "score_updates" in data and isinstance(data["score_updates"], dict):
-                        updates["evaluation_signals"] = {str(k): float(v) for k, v in data["score_updates"].items()}
+                        # Filter out placeholder keys that the LLM may have copied from the example
+                        placeholder_keys = {"skill or competency name", "skill", "competency", "competency name", "skill name"}
+                        updates["evaluation_signals"] = {
+                            str(k): float(v) for k, v in data["score_updates"].items()
+                            if str(k).strip().lower() not in placeholder_keys
+                        }
                     if "strong_areas_added" in data and isinstance(data["strong_areas_added"], list):
                         updates["strong_areas"] = [str(x) for x in data["strong_areas_added"]]
                     if "weak_areas_added" in data and isinstance(data["weak_areas_added"], list):

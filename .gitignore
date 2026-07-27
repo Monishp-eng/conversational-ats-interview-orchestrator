@@ -31,7 +31,11 @@ volumes/
 
 # Databases
 *.db
-
+*.db-shm
+*.db-wal
+scratch/
+backend/agents/conversational_ai/recordings/
+backend/shared/inspect_routes.py
 
 # Frontend
 Frontend/

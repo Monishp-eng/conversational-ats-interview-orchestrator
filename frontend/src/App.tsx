@@ -7,6 +7,10 @@ import {
   Shield, BarChart3, Sliders, Settings, Plus, Trash2, Briefcase,
 } from "lucide-react";
 
+import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
+import { AudioWaveformVisualizer } from "./components/AudioWaveformVisualizer";
+import { ProctoringGuard } from "./components/ProctoringGuard";
+import { PipelineKanban } from "./components/PipelineKanban";
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 const DEFAULT_JOB_DESCRIPTION = "Python FastAPI Backend Developer with microservices, Docker, Kubernetes, PostgreSQL, and system design experience.";
 
@@ -19,6 +23,9 @@ interface CandidateReportItem {
   session_id: string;
   overall_score: number;
   decision: string;
+  ats_score?: number;
+  status?: string;
+  interview_session_id?: string;
   created_at?: string;
 }
 
@@ -414,7 +421,7 @@ export default function App() {
     }
   };
 
-  const [dashboardTab, setDashboardTab] = useState<"reports" | "active" | "settings" | "plan">("reports");
+  const [dashboardTab, setDashboardTab] = useState<"analytics" | "reports" | "kanban" | "active" | "settings" | "plan">("analytics");
   const [customSystemPrompt, setCustomSystemPrompt] = useState("");
   const [isLoadingPrompt, setIsLoadingPrompt] = useState(false);
   const [isSavingPrompt, setIsSavingPrompt] = useState(false);
@@ -619,6 +626,26 @@ export default function App() {
     }
   };
 
+  const handleKanbanDecision = async (candidateId: string, action: "Accept" | "Reject") => {
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/resume/decision`, {
+        method: "POST",
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          candidate_id: candidateId,
+          action,
+          recruiter_email: currentUserEmail
+        }),
+      });
+      if (response.ok) {
+        setNotice(`Candidate decision updated to ${action}.`);
+        void fetchReports();
+      }
+    } catch (e) {
+      console.error("Failed kanban decision update:", e);
+    }
+  };
+
   const activeIndex = pages.findIndex((item) => item.id === page);
 
   if (!isAuthenticated) {
@@ -764,29 +791,6 @@ export default function App() {
                       })
                     });
 
-                    // Auto-signup fallback for seamless developer/recruiter access
-                    if (!response.ok && response.status === 401) {
-                      const signupResp = await fetch(`${API_BASE}/api/v1/auth/signup`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          email: loginEmail,
-                          password: loginPassword,
-                          full_name: loginEmail.split("@")[0] || "User"
-                        })
-                      });
-                      if (signupResp.ok) {
-                        response = await fetch(`${API_BASE}/api/v1/auth/login`, {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            email: loginEmail,
-                            password: loginPassword
-                          })
-                        });
-                      }
-                    }
-
                     const data = await response.json();
                     if (!response.ok) {
                       throw new Error(errorMessage(data, "Invalid email or password."));
@@ -817,7 +821,7 @@ export default function App() {
                       value={signUpName}
                       onChange={(e) => setSignUpName(e.target.value)}
                       className="w-full rounded-xl border border-slate-700 bg-[#070b19] px-4 py-3 text-sm leading-6 text-slate-200 outline-none transition focus:border-sky-400"
-                      placeholder="Monish P"
+                      placeholder="Jane Doe"
                     />
                   </div>
                 )}
@@ -1334,6 +1338,16 @@ export default function App() {
               {/* Tab Navigation */}
               <div className="flex flex-wrap border-b border-slate-800 pb-px gap-2">
                 <button
+                  onClick={() => setDashboardTab("analytics")}
+                  className={`border-b-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 ${
+                    dashboardTab === "analytics"
+                      ? "border-sky-400 text-sky-400"
+                      : "border-transparent text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <BarChart3 size={14} /> 📊 Pipeline Analytics
+                </button>
+                <button
                   onClick={() => setDashboardTab("reports")}
                   className={`border-b-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition ${
                     dashboardTab === "reports"
@@ -1342,6 +1356,16 @@ export default function App() {
                   }`}
                 >
                   📋 Reports & Scorecards
+                </button>
+                <button
+                  onClick={() => setDashboardTab("kanban")}
+                  className={`border-b-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition ${
+                    dashboardTab === "kanban"
+                      ? "border-sky-400 text-sky-400"
+                      : "border-transparent text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  📊 Pipeline Kanban
                 </button>
                 <button
                   onClick={() => setDashboardTab("active")}
@@ -1374,6 +1398,33 @@ export default function App() {
                   <Settings size={14} /> System Settings
                 </button>
               </div>
+
+              {/* ── ANALYTICS TAB ── */}
+              {dashboardTab === "analytics" && (
+                <AnalyticsDashboard candidates={reportCandidates} />
+              )}
+
+              {/* ── KANBAN TAB ── */}
+              {dashboardTab === "kanban" && (
+                <PipelineKanban
+                  candidates={reportCandidates.map((c) => ({
+                    candidate_id: c.candidate_id,
+                    full_name: c.candidate_name,
+                    email: c.email,
+                    ats_score: c.ats_score,
+                    status: c.status || (c.decision ? `Evaluation (${c.decision})` : 'Screened'),
+                    interview_session_id: c.interview_session_id || c.session_id,
+                    overall_score: c.overall_score,
+                    hiring_recommendation: c.decision,
+                  }))}
+                  onDecisionChange={(id, action) => void handleKanbanDecision(id, action)}
+                  onSelectCandidate={(id) => {
+                    const item = reportCandidates.find(c => c.candidate_id === id);
+                    if (item) void fetchSessionReport(item.session_id);
+                    setDashboardTab("reports");
+                  }}
+                />
+              )}
 
               {/* ── REPORTS TAB ── */}
               {dashboardTab === "reports" && (
@@ -1511,8 +1562,8 @@ export default function App() {
 
                         <button 
                           onClick={() => void saveWeights()} 
-                          disabled={isSavingWeights}
-                          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50"
+                          disabled={isSavingWeights || Math.abs(weights.resume + weights.technical + weights.communication + weights.integrity - 1.0) >= 0.01}
+                          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isSavingWeights ? <LoaderCircle size={14} className="animate-spin" /> : "Save Custom Weights"}
                         </button>
@@ -1527,36 +1578,46 @@ export default function App() {
                           <div className="flex flex-wrap items-center gap-6 border-b border-slate-800 pb-6">
                             <ScoreRing score={Math.round(selectedReport.overall_score || 0)} />
                             <div className="flex-1">
-                              <div className="flex items-center gap-3">
-                                <h2 className="text-2xl font-bold text-white">Interview Result</h2>
-                                <div className="relative inline-block">
-                                  <select
-                                    value={selectedReport.decision || ""}
-                                    onChange={(e) => void overrideReportDecision(selectedReport.session_id, e.target.value)}
-                                    className={`appearance-none rounded-full px-4 py-1 pr-9 text-xs font-bold uppercase tracking-wider bg-[#080c19] border cursor-pointer focus:outline-none transition ${
-                                      selectedReport.decision === "Strong Hire" ? "text-emerald-300 border-emerald-500/30 hover:border-emerald-500/50" :
-                                      selectedReport.decision === "Hire" ? "text-emerald-400 border-emerald-400/20 hover:border-emerald-400/40" :
-                                      selectedReport.decision === "Hold" ? "text-amber-300 border-amber-400/20 hover:border-amber-400/40" :
-                                      "text-rose-300 border-rose-400/20 hover:border-rose-400/40"
-                                    }`}
-                                  >
-                                    <option value="Strong Hire" className="bg-[#0b1022] text-emerald-300">Strong Hire</option>
-                                    <option value="Hire" className="bg-[#0b1022] text-emerald-400">Hire</option>
-                                    <option value="Hold" className="bg-[#0b1022] text-amber-300">Hold</option>
-                                    <option value="Reject" className="bg-[#0b1022] text-rose-300">Reject</option>
-                                  </select>
-                                  <div className={`pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 ${
-                                    selectedReport.decision === "Strong Hire" ? "text-emerald-400" :
-                                    selectedReport.decision === "Hire" ? "text-emerald-400" :
-                                    selectedReport.decision === "Hold" ? "text-amber-400" :
-                                    "text-rose-400"
-                                  }`}>
-                                    <ChevronRight size={10} className="rotate-90" />
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                  <h2 className="text-2xl font-bold text-white">Interview Result</h2>
+                                  <div className="relative inline-block">
+                                    <select
+                                      value={selectedReport.decision || ""}
+                                      onChange={(e) => void overrideReportDecision(selectedReport.session_id, e.target.value)}
+                                      className={`appearance-none rounded-full px-4 py-1 pr-9 text-xs font-bold uppercase tracking-wider bg-[#080c19] border cursor-pointer focus:outline-none transition ${
+                                        selectedReport.decision === "Strong Hire" ? "text-emerald-300 border-emerald-500/30 hover:border-emerald-500/50" :
+                                        selectedReport.decision === "Hire" ? "text-emerald-400 border-emerald-400/20 hover:border-emerald-400/40" :
+                                        selectedReport.decision === "Hold" ? "text-amber-300 border-amber-400/20 hover:border-amber-400/40" :
+                                        "text-rose-300 border-rose-400/20 hover:border-rose-400/40"
+                                      }`}
+                                    >
+                                      <option value="Strong Hire" className="bg-[#0b1022] text-emerald-300">Strong Hire</option>
+                                      <option value="Hire" className="bg-[#0b1022] text-emerald-400">Hire</option>
+                                      <option value="Hold" className="bg-[#0b1022] text-amber-300">Hold</option>
+                                      <option value="Reject" className="bg-[#0b1022] text-rose-300">Reject</option>
+                                    </select>
+                                    <div className={`pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 ${
+                                      selectedReport.decision === "Strong Hire" ? "text-emerald-400" :
+                                      selectedReport.decision === "Hire" ? "text-emerald-400" :
+                                      selectedReport.decision === "Hold" ? "text-amber-400" :
+                                      "text-rose-400"
+                                    }`}>
+                                      <ChevronRight size={10} className="rotate-90" />
+                                    </div>
                                   </div>
                                 </div>
+
+                                <a
+                                  href={`${API_BASE}/api/v1/report/pdf/${selectedReport.session_id}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg hover:from-blue-500 hover:to-indigo-500 transition"
+                                >
+                                  🖨️ Export PDF Scorecard
+                                </a>
                               </div>
                               <p className="mt-2 text-sm text-slate-500">Session ID: {selectedReport.session_id}</p>
-                              <p className="mt-4 text-sm leading-6 text-slate-400">{selectedReport.report_json?.summary || "No summary details were generated."}</p>
                             </div>
                           </div>
 
@@ -1691,9 +1752,21 @@ export default function App() {
                   <div className="space-y-5">
                     {selectedActiveSession ? (
                       <div className="rounded-2xl border border-slate-800 bg-[#0b1022] p-6 sm:p-8 space-y-6">
-                        <div className="border-b border-slate-800 pb-4">
-                          <h2 className="text-2xl font-bold text-white">{selectedActiveSession.candidate_name}</h2>
-                          <p className="text-sm text-slate-400 mt-1">Live assessment proctoring telemetries</p>
+                        <div className="border-b border-slate-800 pb-4 flex flex-wrap items-center justify-between gap-4">
+                          <div>
+                            <h2 className="text-2xl font-bold text-white">{selectedActiveSession.candidate_name}</h2>
+                            <p className="text-sm text-slate-400 mt-1">Live assessment proctoring telemetries & AI Voice Stream</p>
+                          </div>
+                          <AudioWaveformVisualizer isActive={true} color="#38bdf8" width={260} height={60} />
+                        </div>
+
+                        <div className="flex flex-wrap gap-6 items-start">
+                          <div className="flex-1">
+                            <ProctoringGuard
+                              sessionId={selectedActiveSession.session_id}
+                              candidateId={selectedActiveSession.candidate_id}
+                            />
+                          </div>
                         </div>
 
                         {/* Proctoring Status Alert Banner */}

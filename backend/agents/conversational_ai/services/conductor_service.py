@@ -13,7 +13,8 @@ CRITICAL RULES:
 3. Do NOT output labels like "Question:", "Follow-up:", or "Interviewer:".
 4. Every question must be directly based on the projects, technologies, and skills listed in the candidate's resume/profile below. Do NOT ask generic textbook, theoretical, or unrelated technical questions.
 5. Build your question from what the candidate JUST said in their answer, linking it back to a detail on their resume.
-6. Keep your entire response under 2 sentences total."""
+6. Keep your entire response under 2 sentences total.
+7. CRITICAL TECHNOLOGY ENTITY RULE: ChromaDB, Milvus, Qdrant, Pinecone, FAISS, Docker, Kubernetes, FastAPI, Flask, Django, PyTorch, TensorFlow, LangChain, LlamaIndex, Ollama, Llama, Hugging Face, Redis, Kafka, PostgreSQL, MongoDB, and similar names are SOFTWARE TOOLS, FRAMEWORKS, LIBRARIES, or DATABASES — they are NOT companies, organizations, teams, or employers. Never refer to them as companies or teams (e.g., do NOT say "team at Chroma" or "company called LangChain")."""
 
 def load_system_prompt_template() -> str:
     try:
@@ -388,7 +389,7 @@ class InterviewConductorService:
         system_prompt = f"""{prompt_template}
 
 CANDIDATE'S RESUME CONTEXT (PROJECTS AND SKILLS):
-{resume_context[:800]}
+{resume_context[:2000]}
 
 {f'PLAN GUIDANCE: {plan_guidance}' if plan_guidance else ''}
 TOPICS ALREADY COVERED (do NOT repeat): {', '.join(topics_covered) if topics_covered else 'None yet'}

@@ -27,7 +27,7 @@ class Resume(Base):
     __tablename__ = 'resumes'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    candidate_id = Column(String(36), ForeignKey('candidates.id', ondelete='CASCADE'), nullable=False)
+    candidate_id = Column(String(36), ForeignKey('candidates.id', ondelete='CASCADE'), nullable=False, index=True)
     file_path = Column(String(512), nullable=True)
     status = Column(String(50), default="Pending") # "Pending", "Accepted", "Rejected"
     ats_score = Column(Float, nullable=True)
@@ -43,7 +43,7 @@ class CandidateProfile(Base):
     __tablename__ = 'candidate_profiles'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    candidate_id = Column(String(36), ForeignKey('candidates.id', ondelete='CASCADE'), nullable=False, unique=True)
+    candidate_id = Column(String(36), ForeignKey('candidates.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
     profile_json = Column(JSON, nullable=False) # skills, projects, experience, education, certifications
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -52,7 +52,7 @@ class InterviewSession(Base):
     __tablename__ = 'interview_sessions'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    candidate_id = Column(String(36), ForeignKey('candidates.id', ondelete='CASCADE'), nullable=False)
+    candidate_id = Column(String(36), ForeignKey('candidates.id', ondelete='CASCADE'), nullable=False, index=True)
     status = Column(String(50), default="Active") # "Active", "Completed", "Flagged"
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -68,7 +68,7 @@ class InterviewPlan(Base):
     __tablename__ = 'interview_plans'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False, unique=True)
+    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
     steps_order_json = Column(JSON, nullable=False) # List of step names
     current_step_index = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -81,7 +81,7 @@ class Message(Base):
     __tablename__ = 'messages'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False)
+    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False, index=True)
     sender = Column(String(50), nullable=False) # "candidate" or "interviewer"
     content = Column(Text, nullable=False)
     audio_url = Column(String(512), nullable=True)
@@ -95,7 +95,7 @@ class EvaluationResult(Base):
     __tablename__ = 'evaluation_results'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False, unique=True)
+    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
     
     # Segment Scores
     resume_score = Column(Float, default=0.0)
@@ -118,7 +118,7 @@ class TelemetryEvent(Base):
     __tablename__ = 'telemetry_events'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False)
+    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='CASCADE'), nullable=False, index=True)
     event_type = Column(String(50), nullable=False) # "tab_switch", "blur", "copy_paste", "idle"
     timestamp = Column(DateTime(timezone=True), nullable=False)
     duration_seconds = Column(Integer, default=0)
@@ -131,7 +131,7 @@ class EmailLog(Base):
     __tablename__ = 'email_logs'
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='SET NULL'), nullable=True)
+    session_id = Column(String(36), ForeignKey('interview_sessions.id', ondelete='SET NULL'), nullable=True, index=True)
     recipient_email = Column(String(255), nullable=False)
     subject = Column(String(255), nullable=False)
     template_name = Column(String(100), nullable=False)

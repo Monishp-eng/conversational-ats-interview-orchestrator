@@ -639,6 +639,92 @@ def update_system_prompt(payload: SystemPromptModel):
     return payload
 
 
+from fastapi.responses import HTMLResponse
+
+@app.get("/api/v1/report/pdf/{session_id}", response_class=HTMLResponse)
+def get_pdf_scorecard(session_id: str, db: Session = Depends(get_db)):
+    """
+    Generates a printable executive HTML/PDF scorecard report for hiring managers.
+    """
+    eval_row = db.query(EvaluationResult).filter(EvaluationResult.session_id == session_id).first()
+    if not eval_row:
+        raise HTTPException(status_code=404, detail="Session evaluation report not found.")
+
+    report = eval_row.report_json or {}
+    breakdown = report.get("score_breakdown", {})
+    decision = eval_row.final_decision or "Pending"
+    overall = eval_row.overall_score or 0.0
+    summary = report.get("summary", "No summary available.")
+
+    badge_color = "#10b981" if decision in ("Strong Hire", "Hire") else "#f59e0b" if decision == "Hold" else "#ef4444"
+
+    html_content = f"""<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Executive Scorecard - Session {session_id[:8]}</title>
+    <style>
+        body {{ font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 40px; }}
+        .card {{ background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; max-width: 800px; margin: 0 auto; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); }}
+        .header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #334155; padding-bottom: 20px; margin-bottom: 24px; }}
+        .title {{ font-size: 24px; font-weight: bold; letter-spacing: -0.5px; margin: 0; }}
+        .subtitle {{ font-size: 14px; color: #94a3b8; margin-top: 4px; }}
+        .decision-badge {{ background: {badge_color}22; color: {badge_color}; border: 1px solid {badge_color}; padding: 8px 16px; border-radius: 9999px; font-weight: bold; font-size: 16px; text-transform: uppercase; }}
+        .metrics-grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }}
+        .metric-box {{ background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; text-align: center; }}
+        .metric-label {{ font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 600; }}
+        .metric-val {{ font-size: 24px; font-weight: 800; color: #38bdf8; margin-top: 6px; font-family: monospace; }}
+        .summary-box {{ background: #0f172a; border-left: 4px solid #38bdf8; padding: 20px; border-radius: 8px; margin-bottom: 32px; font-size: 14px; line-height: 1.6; color: #cbd5e1; }}
+        .footer {{ font-size: 12px; color: #64748b; text-align: center; margin-top: 40px; border-top: 1px solid #334155; padding-top: 16px; font-family: monospace; }}
+        @media print {{ body {{ background: #fff; color: #000; }} .card {{ border: none; box-shadow: none; }} }}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div>
+                <h1 class="title">AI Interview Executive Scorecard</h1>
+                <div class="subtitle">Session ID: {session_id} | Candidate ID: {eval_row.candidate_id}</div>
+            </div>
+            <div class="decision-badge">{decision}</div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <div class="metric-label">Overall Score</div>
+                <div class="metric-val">{overall}%</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Technical</div>
+                <div class="metric-val">{breakdown.get("technical", 0)}%</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Communication</div>
+                <div class="metric-val">{breakdown.get("communication", 0)}%</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Integrity</div>
+                <div class="metric-val">{breakdown.get("integrity", 0)}%</div>
+            </div>
+        </div>
+
+        <h3 style="color: #f8fafc; font-size: 16px; margin-bottom: 12px;">Executive AI Synthesis</h3>
+        <div class="summary-box">
+            {summary}
+        </div>
+
+        <div style="text-align: center; margin-top: 24px;">
+            <button onclick="window.print()" style="background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer;">🖨️ Print / Save as PDF Scorecard</button>
+        </div>
+
+        <div class="footer">
+            CONFIDENTIAL • AI Multi-Agent Interview Assessment Suite • Generated {eval_row.created_at}
+        </div>
+    </div>
+</body>
+</html>"""
+    return HTMLResponse(content=html_content)
+
 # ---------------------------------------------------------------------------
 # Standalone runner
 # ---------------------------------------------------------------------------

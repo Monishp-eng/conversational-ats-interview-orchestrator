@@ -1,12 +1,26 @@
 # System & Workflow Architecture: Enterprise AI ATS Orchestrator
 
-This document contains the authoritative **System Architecture** and **Workflow Architecture** for the Enterprise Conversational AI ATS & Technical Interview Orchestrator, combining visual flowcharts, sequence diagrams, and detailed technical word documentation.
+This document contains the authoritative **System Architecture** and **Workflow Architecture** for the Enterprise Conversational AI ATS & Technical Interview Orchestrator, combining visual flowcharts, block diagrams, sequence diagrams, and detailed technical word documentation.
 
 ---
 
-## 🏛️ 1. SYSTEM ARCHITECTURE
+## 🎨 1. VISUAL ARCHITECTURE DIAGRAMS
 
-### **1.1 Visual Microservice Flowchart (Mermaid)**
+### **1.1 High-Level System Architecture Diagram**
+
+![System Architecture Diagram](file:///C:/Users/Monish%20P/.gemini/antigravity/brain/34e864bd-47f3-4d59-a44f-af3405bb6a9c/system_architecture_diagram_1784795376332.png)
+
+---
+
+### **1.2 5-Phase Workflow Architecture Diagram**
+
+![5-Phase Workflow Architecture Diagram](file:///C:/Users/Monish%20P/.gemini/antigravity/brain/34e864bd-47f3-4d59-a44f-af3405bb6a9c/workflow_architecture_diagram_1784795885072.png)
+
+---
+
+## 🏛️ 2. SYSTEM ARCHITECTURE
+
+### **2.1 Microservice Flowchart (Mermaid)**
 
 ```mermaid
 flowchart TB
@@ -77,7 +91,7 @@ flowchart TB
 
 ---
 
-### **1.2 Structural System Block Diagram**
+### **2.2 Structural System Block Diagram**
 
 ```
 +---------------------------------------------------------------------------------------------------+
@@ -118,9 +132,9 @@ flowchart TB
 
 ---
 
-## 🔄 2. WORKFLOW ARCHITECTURE
+## 🔄 3. WORKFLOW ARCHITECTURE
 
-### **2.1 End-to-End Phase Flowchart Diagram (Mermaid)**
+### **3.1 End-to-End Phase Flowchart Diagram (Mermaid)**
 
 ```mermaid
 flowchart TD
@@ -174,7 +188,7 @@ flowchart TD
 
 ---
 
-### **2.2 Candidate Journey Sequence Diagram (Mermaid)**
+### **3.2 Candidate Journey Sequence Diagram (Mermaid)**
 
 ```mermaid
 sequenceDiagram
@@ -229,7 +243,7 @@ sequenceDiagram
 
 ---
 
-## 📝 3. COMPREHENSIVE WORD DOCUMENTATION & STAGE BREAKDOWN
+## 📝 4. COMPREHENSIVE WORD DOCUMENTATION & STAGE BREAKDOWN
 
 ---
 
@@ -287,7 +301,7 @@ sequenceDiagram
 
 ---
 
-## 🛠️ 4. TECHNOLOGY STACK & COMPONENT MAPPING
+## 🛠️ 5. TECHNOLOGY STACK & COMPONENT MAPPING
 
 | Architectural Layer | Technology Selected | Technical Rationale & Use Case |
 | :--- | :--- | :--- |
@@ -307,7 +321,7 @@ sequenceDiagram
 
 ---
 
-## 💡 5. CORE BUSINESS USE CASES
+## 💡 6. CORE BUSINESS USE CASES
 
 > [!IMPORTANT]
 > **Use Case 1: Automated Resume Screening & ATS Match**
