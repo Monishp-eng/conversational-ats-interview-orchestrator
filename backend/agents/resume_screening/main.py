@@ -4,6 +4,7 @@ import uuid
 import json
 import logging
 import httpx
+import jwt
 import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile

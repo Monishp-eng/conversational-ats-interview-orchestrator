@@ -98,7 +98,7 @@ async def converse_turn(
     try:
         return await process_text_turn(
             session_id=payload.session_id,
-            candidate_transcript=payload.candidate_transcript,
+            candidate_transcript=payload.get_transcript(),
             db=db,
             background_tasks=background_tasks
         )

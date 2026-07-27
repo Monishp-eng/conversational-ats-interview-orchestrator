@@ -1,9 +1,12 @@
 import logging
 from uuid import uuid4
+from datetime import datetime, timedelta
 from fastapi import UploadFile, BackgroundTasks
 from sqlalchemy.orm import Session
 from typing import Optional
 import httpx
+import jwt
+from backend.shared.config import settings
 from backend.agents.conversational_ai.schemas.response import ConverseResponse, MemoryStateResponse
 from backend.agents.conversational_ai.services.speech_service import SpeechService
 from backend.agents.conversational_ai.services.conductor_service import InterviewConductorService
@@ -148,12 +151,20 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
     integrity_score = 90.0  # Default: no cheating detected
     is_flagged = False
 
+    system_token = jwt.encode(
+        {"sub": "system-internal", "email": "system@ai-ats.com", "role": "recruiter", "exp": datetime.utcnow() + timedelta(hours=1)},
+        settings.JWT_SECRET,
+        algorithm=settings.JWT_ALGORITHM
+    )
+    system_headers = {"Authorization": f"Bearer {system_token}"}
+
     async with httpx.AsyncClient(timeout=30.0) as client:
         # Try running the soft-skills/integrity evaluation if available
         try:
             logger.info("Triggering communication & integrity evaluation...")
             integrity_resp = await client.post(
                 "http://localhost:8000/api/v1/eval/soft-skills",
+                headers=system_headers,
                 json={
                     "session_id": session_id,
                     "transcript": full_transcript,
@@ -184,6 +195,7 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
             logger.info(f"Triggering decision with scores: resume={resume_score}, tech={technical_score}, comm={communication_score}, integrity={integrity_score}")
             report_resp = await client.post(
                 "http://localhost:8000/api/v1/report/generate",
+                headers=system_headers,
                 json={
                     "session_id": session_id,
                     "candidate_id": candidate_id,
@@ -218,6 +230,7 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
             logger.info("Triggering recruiter email notification...")
             recruiter_email_resp = await client.post(
                 "http://localhost:8000/api/v1/notify/email",
+                headers=system_headers,
                 json={
                     "recipient_email": "recruiter@example.com",
                     "subject": f"Interview Report - {candidate_name}",
@@ -246,6 +259,7 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
             template = "candidate_invitation" if decision in ("Hire", "Strong Hire") else "rejection"
             candidate_email_resp = await client.post(
                 "http://localhost:8000/api/v1/notify/email",
+                headers=system_headers,
                 json={
                     "recipient_email": candidate_email,
                     "subject": f"Interview Result - {decision}",

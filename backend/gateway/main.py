@@ -154,7 +154,7 @@ async def jwt_auth_middleware(request: Request, call_next):
         "/api/v1/interview/memory",
         "/api/v1/interview/upload-recording"
     ]
-    if request.method == "OPTIONS" or path in public_paths or path.startswith("/static") or path.startswith("/ws") or path.startswith("/docs"):
+    if request.method == "OPTIONS" or path in public_paths or path.startswith("/static") or path.startswith("/ws") or path.startswith("/docs") or path.startswith("/api/v1/report/pdf/"):
         return await call_next(request)
 
     # Recruiter-only paths

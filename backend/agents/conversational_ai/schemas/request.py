@@ -8,7 +8,11 @@ class StartInterviewRequest(BaseModel):
 
 class TurnRequest(BaseModel):
     session_id: str = Field(..., description="Interview session UUID string")
-    candidate_transcript: str = Field(..., description="Transcribed text spoken by the candidate")
+    candidate_transcript: Optional[str] = Field(default=None, description="Transcribed text spoken by the candidate")
+    user_response: Optional[str] = Field(default=None, description="Transcribed text spoken by the candidate")
+
+    def get_transcript(self) -> str:
+        return self.candidate_transcript or self.user_response or ""
 
 class ConverseRequest(BaseModel):
     session_id: str = Field(..., description="Interview session UUID string")

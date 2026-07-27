@@ -650,6 +650,9 @@ def get_pdf_scorecard(session_id: str, db: Session = Depends(get_db)):
     if not eval_row:
         raise HTTPException(status_code=404, detail="Session evaluation report not found.")
 
+    session_row = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+    candidate_id = session_row.candidate_id if session_row else "N/A"
+
     report = eval_row.report_json or {}
     breakdown = report.get("score_breakdown", {})
     decision = eval_row.final_decision or "Pending"
@@ -664,19 +667,19 @@ def get_pdf_scorecard(session_id: str, db: Session = Depends(get_db)):
     <meta charset="utf-8">
     <title>Executive Scorecard - Session {session_id[:8]}</title>
     <style>
-        body {{ font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 40px; }}
-        .card {{ background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; max-width: 800px; margin: 0 auto; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); }}
-        .header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #334155; padding-bottom: 20px; margin-bottom: 24px; }}
-        .title {{ font-size: 24px; font-weight: bold; letter-spacing: -0.5px; margin: 0; }}
-        .subtitle {{ font-size: 14px; color: #94a3b8; margin-top: 4px; }}
-        .decision-badge {{ background: {badge_color}22; color: {badge_color}; border: 1px solid {badge_color}; padding: 8px 16px; border-radius: 9999px; font-weight: bold; font-size: 16px; text-transform: uppercase; }}
-        .metrics-grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }}
-        .metric-box {{ background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; text-align: center; }}
-        .metric-label {{ font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 600; }}
-        .metric-val {{ font-size: 24px; font-weight: 800; color: #38bdf8; margin-top: 6px; font-family: monospace; }}
-        .summary-box {{ background: #0f172a; border-left: 4px solid #38bdf8; padding: 20px; border-radius: 8px; margin-bottom: 32px; font-size: 14px; line-height: 1.6; color: #cbd5e1; }}
-        .footer {{ font-size: 12px; color: #64748b; text-align: center; margin-top: 40px; border-top: 1px solid #334155; padding-top: 16px; font-family: monospace; }}
-        @media print {{ body {{ background: #fff; color: #000; }} .card {{ border: none; box-shadow: none; }} }}
+        body {{ font-family: 'Segoe UI', system-ui, sans-serif; background: #080c19; color: #f8fafc; padding: 40px; margin: 0; }}
+        .card {{ max-width: 800px; margin: 0 auto; background: #0b1022; border: 1px solid #1e293b; border-radius: 16px; padding: 32px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); }}
+        .header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 24px; margin-bottom: 24px; }}
+        .title {{ font-size: 24px; font-weight: 700; color: #ffffff; margin: 0; }}
+        .subtitle {{ font-size: 13px; color: #64748b; margin-top: 4px; }}
+        .decision-badge {{ padding: 6px 16px; border-radius: 9999px; font-weight: 700; font-size: 13px; text-transform: uppercase; background: {badge_color}20; color: {badge_color}; border: 1px solid {badge_color}40; }}
+        .metrics-grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }}
+        .metric-box {{ background: #080c19; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; text-align: center; }}
+        .metric-label {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; margin-bottom: 6px; font-weight: 600; }}
+        .metric-val {{ font-size: 22px; font-weight: 700; color: #38bdf8; }}
+        .section-title {{ font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #94a3b8; margin: 24px 0 12px 0; }}
+        .summary-box {{ background: #080c19; border: 1px solid #1e293b; border-radius: 12px; padding: 20px; font-size: 14px; line-height: 1.6; color: #cbd5e1; }}
+        .footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid #1e293b; text-align: center; font-size: 11px; color: #475569; }}
     </style>
 </head>
 <body>
@@ -684,7 +687,7 @@ def get_pdf_scorecard(session_id: str, db: Session = Depends(get_db)):
         <div class="header">
             <div>
                 <h1 class="title">AI Interview Executive Scorecard</h1>
-                <div class="subtitle">Session ID: {session_id} | Candidate ID: {eval_row.candidate_id}</div>
+                <div class="subtitle">Session ID: {session_id} | Candidate ID: {candidate_id}</div>
             </div>
             <div class="decision-badge">{decision}</div>
         </div>
