@@ -739,7 +739,6 @@ Output MUST be a valid JSON object matching this exact schema (no other text, ex
 async def call_notification_agent(email: str, subject: str, template: str, data: Dict[str, Any]):
     """Triggers the Notification Agent asynchronously via unified API gateway on port 8000."""
     try:
-<<<<<<< HEAD
         sys_token = jwt.encode({"sub": "system", "role": "recruiter"}, settings.SECRET_KEY, algorithm="HS256")
         headers = {"Authorization": f"Bearer {sys_token}"}
         async with httpx.AsyncClient(timeout=10.0) as client:
@@ -768,11 +767,6 @@ async def call_rag_ingest(candidate_name: str, resume_text: str, candidate_id: s
                 "category": candidate_id
             }, headers=headers)
             resp.raise_for_status()
-=======
-        logger.info(f"Querying model server at {ollama_url} for structured screening...")
-        resp = requests.post(ollama_url, json=payload, timeout=30.0)
-        if resp.status_code == 200:
->>>>>>> 6508cf6d3ba38b246f9b27202cb3f596156bd72c
             result = resp.json()
             if result.get("storage") != "milvus" or result.get("chunks_ingested", 0) <= 0:
                 raise RuntimeError("RAG agent did not confirm a Milvus vector insert.")
