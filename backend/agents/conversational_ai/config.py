@@ -30,7 +30,7 @@ class ConversationalAISettings(BaseSettings):
         description="Remote Linux LLM server URL",
     )
     MODEL_NAME: str = Field(
-        default="qwen2.5:0.5b",
+        default="interview-qwen3.5-9b",
         description="Ollama model name",
     )
     WHISPER_SERVER_URL: str = Field(

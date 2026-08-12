@@ -40,3 +40,8 @@ backend/shared/inspect_routes.py
 # Frontend
 Frontend/
 backend/agents/resume_ingestion_agent/Frontend/
+
+# Logs & Caches
+*.log
+unsloth_compiled_cache/
+out.txt
