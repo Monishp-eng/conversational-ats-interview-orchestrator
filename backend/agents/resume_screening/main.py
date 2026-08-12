@@ -363,7 +363,7 @@ async def screen_resume(
     analysis = None
     try:
         logger.info(f"Querying model server at {ollama_url} for structured screening...")
-        resp = requests.post(ollama_url, json=payload, timeout=1.0)
+        resp = requests.post(ollama_url, json=payload, timeout=30.0)
         if resp.status_code == 200:
             result = resp.json()
             msg = result.get("message", {}).get("content", "")

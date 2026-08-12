@@ -78,7 +78,7 @@ def evaluate_technical_answer(request: TechnicalEvalRequest):
     
     try:
         logger.info(f"Querying Ollama at {ollama_api_url} with model {settings.MODEL_NAME}")
-        response = requests.post(ollama_api_url, json=ollama_payload, timeout=5)
+        response = requests.post(ollama_api_url, json=ollama_payload, timeout=30.0)
         response.raise_for_status()
         
         result_json = response.json()

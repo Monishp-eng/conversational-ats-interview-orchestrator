@@ -32,3 +32,8 @@ volumes/
 # Databases
 *.db
 
+# Logs & Caches
+*.log
+unsloth_compiled_cache/
+out.txt
+
