@@ -322,6 +322,14 @@ class InterviewConductorService:
                 last_question = m["content"]
                 break
 
+        # Friendly response for simple greetings like 'hello' or 'hi'
+        clean_text = candidate_transcript.strip().lower().strip("!.,")
+        if clean_text in ("hello", "hi", "hey", "hello there", "hi there", "good morning", "how are you"):
+            reply_text = "Hello! Great to connect with you. To begin our technical discussion, could you tell me about your primary technical stack and recent backend projects?"
+            audio_url = await SpeechService.create_tts_audio(reply_text)
+            self.memory.add_turn_message(session_id, sender="interviewer", content=reply_text, audio_url=audio_url)
+            return reply_text, audio_url, False, current_state.get("difficulty_level", "Normal"), current_state
+
         # Check if the response is off-topic/unrelated (e.g., country names, random non-professional topics)
         from backend.agents.conversational_ai.services.guardrail import GuardrailService
         unrelated_check = GuardrailService.check_unrelated_response(candidate_transcript)

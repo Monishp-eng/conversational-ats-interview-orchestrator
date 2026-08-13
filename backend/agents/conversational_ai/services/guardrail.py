@@ -112,6 +112,11 @@ Respond with a raw JSON object. Do not include markdown formatting, backticks, o
         ans_clean = candidate_answer.strip().strip(".").strip()
         ans_lower = ans_clean.lower()
         
+        # Fast path for common greetings
+        greetings = {"hello", "hi", "hey", "good morning", "good afternoon", "good evening", "how are you", "hello there", "hi there"}
+        if ans_lower in greetings or any(g == ans_lower for g in greetings):
+            return {"is_unrelated": False, "unrelated_topic": "", "category": "topic"}
+
         # Simple common countries list for instant/fallback detection
         common_regions = {
             "pakistan", "india", "bangladesh", "nepal", "sri lanka", "china", "usa", "america", 
