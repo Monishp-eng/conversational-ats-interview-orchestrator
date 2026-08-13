@@ -53,6 +53,10 @@ class SharedSettings(BaseSettings):
         default="SUPER_SECRET_JWT_KEY_CHANGE_IN_PRODUCTION",
         description="JWT Encryption Key"
     )
+    SECRET_KEY: str = Field(
+        default="SUPER_SECRET_JWT_KEY_CHANGE_IN_PRODUCTION",
+        description="Alias for JWT Encryption Key"
+    )
     JWT_ALGORITHM: str = Field(default="HS256", description="JWT Encryption algorithm")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=120, description="JWT session token duration in minutes")
 
