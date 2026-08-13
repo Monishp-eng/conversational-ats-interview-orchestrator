@@ -758,15 +758,18 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
         let hasSpeechStarted = false;  // Track if user actually started speaking
         let lastSpeechTime = 0;        // Timestamp of last speech activity
 
-        // URL Check — auto-start if session_id passed from recruiter dashboard
+        // URL Check — auto-start with a fresh session ID so old test runs never interfere
         window.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
             const urlSessionId = urlParams.get('session_id');
-            if (urlSessionId) {
+            if (urlSessionId && urlSessionId !== "demo-session-123") {
                 sessionId = urlSessionId;
-                document.getElementById("setupOverlay").style.display = 'none';
-                initInterviewFlow();
+            } else {
+                // Generate a unique session ID for every fresh test run
+                sessionId = "session-" + uuidv4();
             }
+            document.getElementById("setupOverlay").style.display = 'none';
+            initInterviewFlow();
         });
 
         // ============================================================
