@@ -71,12 +71,21 @@ class InterviewConductorService:
             self.db.add(cand)
             self.db.commit()
 
-        # Ensure session exists or create it
+        # Ensure session exists or reset existing session for a clean interview
         session = self.db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
         if not session:
             session = InterviewSession(id=session_id, candidate_id=candidate_id, status="Active")
             self.db.add(session)
             self.db.commit()
+        else:
+            session.status = "Active"
+            # Clear old messages and cache for this session to ensure turn_count starts at 0
+            self.db.query(Message).filter(Message.session_id == session_id).delete()
+            self.db.commit()
+            try:
+                self.memory.redis.delete(self.memory._get_cache_key(session_id))
+            except Exception:
+                pass
 
         # Fetch candidate name
         candidate_name = cand.full_name.split()[0] if (cand and cand.full_name) else "Monish"

@@ -154,5 +154,6 @@ Respond ONLY with the JSON object.
                 updates["topic_completed"] = current_focus
                 updates["topics_covered"] = [current_focus]
     
-        should_conclude = (turn_count >= 6)
+        # Require at least 5 candidate turns before concluding naturally
+        should_conclude = (turn_count >= 5)
         return updates, should_conclude
