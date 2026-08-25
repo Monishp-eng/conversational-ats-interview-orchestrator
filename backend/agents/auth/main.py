@@ -32,21 +32,21 @@ def seed_default_accounts():
     db: Session = next(get_db())
     try:
         # Seed default recruiter account
-        recruiter = db.query(Candidate).filter(Candidate.email == "recruiter@ai-ats.com").first()
+        recruiter = db.query(Candidate).filter(Candidate.email == "monishpandian2006@gmail.com").first()
         if not recruiter:
             recruiter = Candidate(
-                email="recruiter@ai-ats.com",
+                email="monishpandian2006@gmail.com",
                 password_hash=hash_password("password123"),
-                full_name="Recruiter Admin",
+                full_name="Monish P (Recruiter)",
                 role="recruiter"
             )
             db.add(recruiter)
 
         # Seed default candidate account
-        cand = db.query(Candidate).filter(Candidate.email == "candidate@example.com").first()
+        cand = db.query(Candidate).filter(Candidate.email == "candidate@srmist.edu.in").first()
         if not cand:
             cand = Candidate(
-                email="candidate@example.com",
+                email="candidate@srmist.edu.in",
                 password_hash=hash_password("password123"),
                 full_name="Demo Candidate",
                 role="candidate"
@@ -85,7 +85,11 @@ async def signup(
             detail="Email already registered",
         )
 
-    role = "recruiter" if (payload.email.endswith("@ai-ats.com") or payload.email.endswith("@recruiter.com") or "recruiter" in payload.email.lower()) else "candidate"
+    role = payload.role
+    if not role:
+        recruiter_email = os.getenv("RECRUITER_EMAIL", "monishpandian2006@gmail.com").lower()
+        role = "recruiter" if (payload.email.lower() == recruiter_email or payload.email.endswith("@ai-ats.com") or payload.email.endswith("@recruiter.com") or "recruiter" in payload.email.lower()) else "candidate"
+    
     candidate = Candidate(
         email=payload.email,
         password_hash=hash_password(payload.password),
@@ -173,6 +177,7 @@ async def login(
             id=candidate.id,
             email=candidate.email,
             full_name=candidate.full_name,
+            role=candidate.role or "candidate",
         ),
     )
 

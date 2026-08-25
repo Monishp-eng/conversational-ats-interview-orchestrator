@@ -313,17 +313,34 @@ async def notification_node(state: InterviewState) -> Dict[str, Any]:
     decision = final_report.get("decision", "Hold")
     overall_score = final_report.get("overall_score", 0.0)
 
+    # Fetch real candidate name & email from database
+    candidate_name = candidate_id
+    candidate_email = None
+    recruiter_email = os.getenv("RECRUITER_EMAIL") or os.getenv("SMTP_USERNAME") or "monishpandian2006@gmail.com"
+
+    try:
+        from backend.shared.database.connection import SessionLocal
+        from backend.shared.models.db_models import Candidate
+        db_sess = SessionLocal()
+        cand_row = db_sess.query(Candidate).filter(Candidate.id == candidate_id).first()
+        if cand_row:
+            candidate_name = cand_row.full_name or candidate_name
+            candidate_email = cand_row.email
+        db_sess.close()
+    except Exception as dbe:
+        print(f"   [Orchestrator] DB lookup warning: {dbe}")
+
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             # Send recruiter scorecard email
             await client.post(
                 f"{AGENTS['decision_reporting']}/api/v1/notify/email",
                 json={
-                    "recipient_email": "recruiter@example.com",
-                    "subject": f"Interview Report - Candidate {candidate_id}",
+                    "recipient_email": recruiter_email,
+                    "subject": f"Interview Report - {candidate_name}",
                     "template_name": "recruiter_scorecard",
                     "template_data": {
-                        "candidate_name": candidate_id,
+                        "candidate_name": candidate_name,
                         "role_name": "Software Developer",
                         "overall_score": overall_score,
                         "scores": state.get("evaluations", {}),
@@ -333,18 +350,19 @@ async def notification_node(state: InterviewState) -> Dict[str, Any]:
                     "session_id": session_id,
                 }
             )
-            print(f"   [Orchestrator] Recruiter scorecard email queued.")
+            print(f"   [Orchestrator] Recruiter scorecard email dispatched to {recruiter_email}.")
 
-            # Send candidate notification email
+            # Send candidate notification email if real email available (or to recruiter as copy)
+            target_candidate_email = candidate_email or recruiter_email
             template = "candidate_invitation" if decision in ("Hire", "Strong Hire") else "rejection"
             await client.post(
                 f"{AGENTS['decision_reporting']}/api/v1/notify/email",
                 json={
-                    "recipient_email": f"{candidate_id}@example.com",
-                    "subject": f"Interview Result - {decision}",
+                    "recipient_email": target_candidate_email,
+                    "subject": f"Interview Result - {decision} ({candidate_name})",
                     "template_name": template,
                     "template_data": {
-                        "candidate_name": candidate_id,
+                        "candidate_name": candidate_name,
                         "role_name": "Software Developer",
                         "decision": decision,
                         "overall_score": overall_score,
@@ -352,7 +370,7 @@ async def notification_node(state: InterviewState) -> Dict[str, Any]:
                     "session_id": session_id,
                 }
             )
-            print(f"   [Orchestrator] Candidate notification email queued.")
+            print(f"   [Orchestrator] Candidate notification email dispatched to {target_candidate_email}.")
     except Exception as e:
         print(f"   [Orchestrator] Notification Agent offline or error: {e}. Skipping emails.")
 

@@ -1,13 +1,203 @@
+@import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   body {
-    background-color: #04060f;
-    color: #f8fafc;
-    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    background-color: #F8FAFC !important;
+    color: #0F172A !important;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
   }
+}
+
+/* ==========================================================================
+   Comprehensive White Theme Overrides for All Containers, Tables & Modals
+   ========================================================================== */
+
+/* Main Surface Backgrounds */
+.min-h-screen,
+.bg-\[\#04060f\],
+.bg-\[\#060916\] {
+  background-color: #F8FAFC !important;
+}
+
+/* Cards & Panel Backgrounds */
+.bg-\[\#090d1c\],
+.bg-\[\#0b1022\],
+.bg-\[\#090d1c\]\/90,
+.bg-\[\#0a1024\],
+.bg-\[\#080e1e\],
+.bg-\[\#0a1428\],
+.bg-\[\#0d1a35\],
+.bg-\[\#070c1e\],
+.bg-\[\#0c1630\],
+.bg-\[\#0b1b36\],
+.bg-slate-950,
+.bg-slate-900 {
+  background-color: #FFFFFF !important;
+}
+
+/* Secondary Sub-panel & Row Backgrounds */
+.bg-slate-900\/60,
+.bg-\[\#080c19\],
+.bg-\[\#070b19\],
+.bg-slate-900\/40,
+.bg-\[\#080c19\]\/50,
+.bg-slate-950\/40,
+.bg-slate-950\/50,
+.bg-slate-950\/60 {
+  background-color: #F8FAFC !important;
+}
+
+/* Table Specific Styling */
+table {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+}
+
+thead, thead tr, thead th {
+  background-color: #F1F5F9 !important;
+  color: #334155 !important;
+  border-color: #CBD5E1 !important;
+  font-weight: 700 !important;
+}
+
+tbody tr {
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+}
+
+tbody tr:hover,
+tr.hover\:bg-\[\#0d1a35\]:hover,
+tr.hover\:bg-slate-800\/50:hover {
+  background-color: #F8FAFC !important;
+}
+
+tbody td {
+  color: #1E293B !important;
+  border-color: #E2E8F0 !important;
+}
+
+/* Borders */
+.border-slate-800,
+.border-slate-700,
+.border-slate-900,
+.border-slate-800\/80,
+.border-slate-800\/50,
+.border-slate-700\/50 {
+  border-color: #E2E8F0 !important;
+}
+
+/* Text Colors */
+.text-white,
+.text-slate-100,
+.text-slate-200 {
+  color: #0F172A !important;
+}
+
+.text-slate-300,
+.text-slate-400 {
+  color: #334155 !important;
+}
+
+.text-slate-500,
+.text-slate-600 {
+  color: #64748B !important;
+}
+
+/* Main Brand Colors (SRM Royal Blue Accent #034DA1) */
+.bg-sky-400,
+.bg-indigo-600,
+.bg-violet-600,
+.bg-blue-600 {
+  background-color: #034DA1 !important;
+  color: #FFFFFF !important;
+}
+
+.hover\:bg-sky-300:hover,
+.hover\:bg-indigo-500:hover,
+.hover\:bg-violet-500:hover {
+  background-color: #023570 !important;
+  color: #FFFFFF !important;
+}
+
+.text-sky-400,
+.text-indigo-400,
+.text-violet-400,
+.text-sky-300,
+.text-indigo-300,
+.text-violet-300 {
+  color: #034DA1 !important;
+}
+
+.border-sky-400,
+.border-indigo-400 {
+  border-color: #034DA1 !important;
+}
+
+/* Badges & Pills */
+.bg-rose-500\/10,
+.bg-rose-500\/20 {
+  background-color: #FFF1F2 !important;
+  color: #BE123C !important;
+  border-color: #FECDD3 !important;
+}
+.text-rose-300,
+.text-rose-400 {
+  color: #BE123C !important;
+}
+
+.bg-emerald-500\/10,
+.bg-emerald-500\/20,
+.bg-emerald-500\/15 {
+  background-color: #ECFDF5 !important;
+  color: #047857 !important;
+  border-color: #A7F3D0 !important;
+}
+.text-emerald-300,
+.text-emerald-400 {
+  color: #047857 !important;
+}
+
+.bg-amber-500\/10,
+.bg-amber-500\/15,
+.bg-amber-500\/20 {
+  background-color: #FFFBEB !important;
+  color: #B45309 !important;
+  border-color: #FDE68A !important;
+}
+.text-amber-300,
+.text-amber-400 {
+  color: #B45309 !important;
+}
+
+.bg-sky-500\/10,
+.bg-sky-500\/15,
+.bg-sky-500\/20 {
+  background-color: #F0F9FF !important;
+  color: #0369A1 !important;
+  border-color: #BAE6FD !important;
+}
+
+/* Inputs, Textareas, Selects */
+input, textarea, select {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: #034DA1 !important;
+  outline: none;
+}
+
+input[type="checkbox"] {
+  accent-color: #034DA1 !important;
+  border-color: #CBD5E1 !important;
+  background-color: #FFFFFF !important;
 }
 
 /* Custom animations & shimmers */
@@ -17,7 +207,7 @@
 }
 
 .animate-shimmer {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.03) 75%);
+  background: linear-gradient(90deg, rgba(3, 77, 161, 0.03) 25%, rgba(3, 77, 161, 0.09) 50%, rgba(3, 77, 161, 0.03) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -28,12 +218,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #F1F5F9;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(3, 77, 161, 0.2);
   border-radius: 99px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(3, 77, 161, 0.4);
 }

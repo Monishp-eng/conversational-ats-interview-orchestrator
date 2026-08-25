@@ -38,7 +38,7 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
     candidate_answers = []
     interviewer_questions = []
     candidate_name = candidate_id
-    candidate_email = f"{candidate_id}@example.com"
+    candidate_email = None
     resume_score = 0.0
 
     try:
@@ -227,12 +227,13 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
         # Step 5: Trigger Email Notifications (Recruiter & Candidate)
         # -----------------------------------------------------------------
         try:
-            logger.info("Triggering recruiter email notification...")
+            recruiter_email = os.getenv("RECRUITER_EMAIL") or os.getenv("SMTP_USERNAME") or "monishpandian2006@gmail.com"
+            logger.info(f"Triggering recruiter email notification to {recruiter_email}...")
             recruiter_email_resp = await client.post(
                 "http://localhost:8000/api/v1/notify/email",
                 headers=system_headers,
                 json={
-                    "recipient_email": "recruiter@example.com",
+                    "recipient_email": recruiter_email,
                     "subject": f"Interview Report - {candidate_name}",
                     "template_name": "recruiter_scorecard",
                     "template_data": {
@@ -255,13 +256,14 @@ async def trigger_post_interview_pipeline(session_id: str, candidate_id: str):
             )
             logger.info(f"Recruiter email response: {recruiter_email_resp.status_code}")
 
-            logger.info(f"Triggering candidate email notification to {candidate_email}...")
+            target_cand_email = candidate_email or recruiter_email
+            logger.info(f"Triggering candidate email notification to {target_cand_email}...")
             template = "candidate_invitation" if decision in ("Hire", "Strong Hire") else "rejection"
             candidate_email_resp = await client.post(
                 "http://localhost:8000/api/v1/notify/email",
                 headers=system_headers,
                 json={
-                    "recipient_email": candidate_email,
+                    "recipient_email": target_cand_email,
                     "subject": f"Interview Result - {decision}",
                     "template_name": template,
                     "template_data": {

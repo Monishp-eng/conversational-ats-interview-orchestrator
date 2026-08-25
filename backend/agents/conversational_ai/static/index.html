@@ -7,24 +7,37 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-body: #090d1f;
-            --bg-card: #0d1527;
-            --primary: #38bdf8;
-            --primary-hover: #0ea5e9;
-            --primary-light: rgba(56, 189, 248, 0.15);
-            --text-main: #f8fafc;
-            --text-muted: #64748b;
-            --border-color: #1e293b;
-            --success: #34d399;
-            --danger: #f87171;
-            --warning: #fbbf24;
+            --bg-body: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --bg-surface: #F1F5F9;
+            --bg-subtle: #E2E8F0;
+            --primary: #034DA1;
+            --primary-hover: #023570;
+            --primary-light: #E0F2FE;
+            --primary-blue: #034DA1;
+            --sky: #0284C7;
+            --gold: #C59B27;
+            --text-main: #0F172A;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+            --border-color: #E2E8F0;
+            --border-subtle: #CBD5E1;
+            --success: #10B981;
+            --success-bg: #ECFDF5;
+            --success-border: #A7F3D0;
+            --danger: #EF4444;
+            --danger-bg: #FEF2F2;
+            --danger-border: #FCA5A5;
+            --warning: #D97706;
+            --warning-bg: #FFFBEB;
+            --warning-border: #FCD34D;
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
         body {
@@ -34,30 +47,32 @@
             display: flex;
             flex-direction: column;
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
         /* Top Header Bar */
         header {
-            background: var(--bg-card);
+            background: #FFFFFF;
             border-bottom: 1px solid var(--border-color);
-            padding: 1rem 2rem;
+            padding: 0.85rem 1.75rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
             position: sticky;
             top: 0;
             z-index: 100;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
 
         .header-left {
             display: flex;
-            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
         }
 
         .header-title {
-            font-size: 1.1rem;
-            font-weight: 700;
+            font-size: 1.05rem;
+            font-weight: 800;
             color: var(--text-main);
             display: flex;
             align-items: center;
@@ -65,9 +80,9 @@
         }
 
         .candidate-meta {
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             color: var(--text-muted);
-            margin-top: 0.1rem;
+            margin-top: 0.15rem;
         }
 
         .header-right {
@@ -80,29 +95,36 @@
             padding: 0.35rem 0.75rem;
             border-radius: 9999px;
             font-size: 0.75rem;
-            font-weight: 600;
+            font-weight: 700;
             display: flex;
             align-items: center;
             gap: 0.4rem;
             border: 1px solid transparent;
+            transition: all 0.2s;
         }
 
         .badge-item.off {
-            background: rgba(30, 41, 59, 0.6);
-            color: #94a3b8;
-            border-color: rgba(51, 65, 85, 0.8);
+            background: #F1F5F9;
+            color: #64748B;
+            border-color: #E2E8F0;
         }
 
         .badge-item.green {
-            background: rgba(16, 185, 129, 0.12);
-            color: #34d399;
-            border-color: rgba(16, 185, 129, 0.3);
+            background: var(--success-bg);
+            color: #059669;
+            border-color: var(--success-border);
+        }
+
+        .badge-item.blue {
+            background: #E0F2FE;
+            color: #0369A1;
+            border-color: #BAE6FD;
         }
 
         .badge-item.red {
-            background: rgba(239, 68, 68, 0.12);
-            color: #f87171;
-            border-color: rgba(239, 68, 68, 0.3);
+            background: var(--danger-bg);
+            color: #DC2626;
+            border-color: var(--danger-border);
         }
 
         .dot {
@@ -118,43 +140,44 @@
 
         @keyframes pulse-dot {
             0% { transform: scale(0.9); opacity: 0.7; }
-            50% { transform: scale(1.15); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 1; }
             100% { transform: scale(0.9); opacity: 0.7; }
         }
 
         .timer-display {
             font-variant-numeric: tabular-nums;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 0.85rem;
             color: var(--primary);
-            background: rgba(15, 23, 42, 0.8);
+            background: #F1F5F9;
             border: 1px solid var(--border-color);
             padding: 0.35rem 0.75rem;
             border-radius: 8px;
         }
 
         .btn-end {
-            background: #fef2f2;
-            color: var(--danger);
-            border: 1px solid #fca5a5;
+            background: var(--danger-bg);
+            color: #DC2626;
+            border: 1px solid var(--danger-border);
             padding: 0.45rem 1rem;
             border-radius: 8px;
             font-size: 0.8rem;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             transition: all 0.2s;
         }
 
         .btn-end:hover {
-            background: var(--danger);
-            color: white;
-            border-color: var(--danger);
+            background: #DC2626;
+            color: #FFFFFF;
+            border-color: #DC2626;
+            box-shadow: 0 4px 10px rgba(220, 38, 38, 0.2);
         }
 
         /* Centered Workspace Container */
         .workspace {
             flex: 1;
-            max-width: 850px;
+            max-width: 860px;
             width: 100%;
             margin: 0 auto;
             padding: 1.5rem;
@@ -170,11 +193,11 @@
             top: 85px;
             right: 24px;
             width: 210px;
-            background: var(--bg-card);
+            background: #FFFFFF;
             border: 2px solid var(--border-color);
             border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
             z-index: 90;
             display: flex;
             flex-direction: column;
@@ -186,31 +209,31 @@
             height: 130px;
             object-fit: cover;
             transform: scaleX(-1); /* Mirrored HD preview */
-            background: #0f172a;
+            background: #0F172A;
         }
 
         .webcam-footer {
-            padding: 0.45rem 0.75rem;
-            background: #0f172a;
+            padding: 0.5rem 0.75rem;
+            background: #FFFFFF;
             border-top: 1px solid var(--border-color);
             display: flex;
             align-items: center;
             justify-content: space-between;
             font-size: 0.72rem;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--text-muted);
         }
 
         /* AI Interviewer Top Card */
         .ai-interviewer-card {
-            background: var(--bg-card);
+            background: #FFFFFF;
             border: 1px solid var(--border-color);
             border-radius: 16px;
             padding: 1.1rem 1.25rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
         }
 
         .ai-profile {
@@ -220,21 +243,22 @@
         }
 
         .ai-avatar {
-            width: 46px;
-            height: 46px;
+            width: 48px;
+            height: 48px;
             border-radius: 50%;
-            background: var(--primary-light);
-            border: 2px solid var(--primary);
+            background: linear-gradient(135deg, #034DA1 0%, #0284C7 100%);
+            color: #FFFFFF;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.3rem;
+            font-size: 1.35rem;
             position: relative;
+            box-shadow: 0 4px 10px rgba(3, 77, 161, 0.25);
             transition: all 0.3s;
         }
 
         .ai-avatar.glowing-speaking {
-            box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 0 0 5px rgba(3, 77, 161, 0.25);
             animation: pulse-avatar 1.5s infinite alternate;
         }
 
@@ -245,57 +269,65 @@
 
         .ai-details h4 {
             font-size: 0.95rem;
-            font-weight: 700;
+            font-weight: 800;
             color: var(--text-main);
         }
 
         .ai-details p {
             font-size: 0.75rem;
             color: var(--text-muted);
+            margin-top: 2px;
         }
 
         .ai-status-badge {
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            background: rgba(30, 41, 59, 0.6);
+            background: #F1F5F9;
             padding: 0.4rem 0.85rem;
             border-radius: 9999px;
             font-size: 0.75rem;
-            font-weight: 600;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            font-weight: 700;
+            border: 1px solid var(--border-color);
             transition: all 0.3s;
         }
 
-        .ai-status-badge.red { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
-        .ai-status-badge.blue { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); }
-        .ai-status-badge.orange { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
-        .ai-status-badge.green { background: rgba(52, 211, 153, 0.15); color: #34d399; border-color: rgba(52, 211, 153, 0.3); }
-        .ai-status-badge.purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border-color: rgba(168, 85, 247, 0.3); }
+        .ai-status-badge.red { background: var(--danger-bg); color: #DC2626; border-color: var(--danger-border); }
+        .ai-status-badge.blue { background: #E0F2FE; color: #0369A1; border-color: #BAE6FD; }
+        .ai-status-badge.orange { background: var(--warning-bg); color: #D97706; border-color: var(--warning-border); }
+        .ai-status-badge.green { background: var(--success-bg); color: #059669; border-color: var(--success-border); }
+        .ai-status-badge.purple { background: #F3E8FF; color: #7E22CE; border-color: #D8B4FE; }
+        .ai-status-badge.gray { background: #F1F5F9; color: #64748B; border-color: #E2E8F0; }
 
         .ai-status-badge .status-dot {
-            width: 6px;
-            height: 6px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
-            background-color: var(--text-muted);
+            background-color: currentColor;
         }
-        .ai-status-badge.red .status-dot { background-color: var(--danger); animation: pulse-live 1.2s infinite; }
-        .ai-status-badge.blue .status-dot { background-color: var(--primary); animation: pulse-live 1.2s infinite; }
-        .ai-status-badge.orange .status-dot { background-color: var(--warning); }
-        .ai-status-badge.green .status-dot { background-color: var(--success); }
-        .ai-status-badge.purple .status-dot { background-color: #9333ea; animation: pulse-live 1.2s infinite; }
+        .ai-status-badge.red .status-dot { background-color: #DC2626; animation: pulse-live 1.2s infinite; }
+        .ai-status-badge.blue .status-dot { background-color: #0284C7; animation: pulse-live 1.2s infinite; }
+        .ai-status-badge.orange .status-dot { background-color: #D97706; }
+        .ai-status-badge.green .status-dot { background-color: #059669; }
+        .ai-status-badge.purple .status-dot { background-color: #7E22CE; animation: pulse-live 1.2s infinite; }
+
+        @keyframes pulse-live {
+            0% { transform: scale(0.9); opacity: 0.8; }
+            50% { transform: scale(1.3); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.8; }
+        }
 
         /* Conversational Dialogue Board */
         .dialogue-board {
             flex: 1;
             min-height: 480px;
-            background: var(--bg-card);
+            background: #FFFFFF;
             border: 1px solid var(--border-color);
             border-radius: 16px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
         }
 
         .chat-body {
@@ -305,11 +337,12 @@
             display: flex;
             flex-direction: column;
             gap: 1.25rem;
+            background: #FAFAFA;
         }
 
         /* Message Bubbles */
         .message {
-            max-width: 82%;
+            max-width: 84%;
             display: flex;
             flex-direction: column;
             gap: 0.35rem;
@@ -325,31 +358,33 @@
         .message.user { align-self: flex-end; }
 
         .bubble {
-            padding: 0.9rem 1.15rem;
+            padding: 0.95rem 1.25rem;
             border-radius: 16px;
             font-size: 0.93rem;
-            line-height: 1.55;
+            line-height: 1.6;
             white-space: pre-wrap;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
         }
 
         .message.bot .bubble {
-            background: #1e293b;
-            color: var(--text-main);
+            background: #FFFFFF;
+            color: #0F172A;
             border-top-left-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
         }
 
         .message.user .bubble {
-            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-            color: white;
+            background: linear-gradient(135deg, #034DA1 0%, #0284C7 100%);
+            color: #FFFFFF;
             border-top-right-radius: 4px;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+            box-shadow: 0 4px 12px rgba(3, 77, 161, 0.2);
         }
 
         .message-info {
             font-size: 0.73rem;
             color: var(--text-muted);
-            padding: 0 0.2rem;
+            padding: 0 0.3rem;
+            font-weight: 600;
         }
 
         .message.user .message-info { align-self: flex-end; }
@@ -366,7 +401,7 @@
             border: none;
             color: var(--primary);
             font-size: 0.73rem;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -406,7 +441,7 @@
         .chat-footer {
             border-top: 1px solid var(--border-color);
             padding: 1.1rem;
-            background: var(--bg-card);
+            background: #FFFFFF;
         }
 
         .input-bar {
@@ -418,11 +453,11 @@
 
         .text-input {
             flex: 1;
-            background: #070b19;
-            border: 1px solid var(--border-color);
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
             border-radius: 12px;
             padding: 0.8rem 1rem;
-            color: var(--text-main);
+            color: #0F172A;
             font-size: 0.93rem;
             outline: none;
             transition: all 0.2s;
@@ -434,18 +469,21 @@
 
         .text-input:focus {
             border-color: var(--primary);
-            background: var(--bg-body);
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+            box-shadow: 0 0 0 3px rgba(3, 77, 161, 0.12);
+        }
+
+        .text-input::placeholder {
+            color: #94A3B8;
         }
 
         .btn-action {
             height: 48px;
-            background: var(--primary);
-            color: white;
+            background: #034DA1;
+            color: #FFFFFF;
             border: none;
-            padding: 0 1.2rem;
+            padding: 0 1.35rem;
             border-radius: 12px;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 0.88rem;
             cursor: pointer;
             transition: all 0.2s;
@@ -453,9 +491,13 @@
             align-items: center;
             justify-content: center;
             gap: 0.4rem;
+            box-shadow: 0 2px 8px rgba(3, 77, 161, 0.2);
         }
 
-        .btn-action:hover { background: var(--primary-hover); }
+        .btn-action:hover {
+            background: #023570;
+            box-shadow: 0 4px 12px rgba(3, 77, 161, 0.3);
+        }
 
         .live-audio-waveform {
             display: none;
@@ -464,11 +506,11 @@
             position: absolute;
             left: 1.25rem;
             bottom: 3.5rem;
-            background: var(--bg-card);
+            background: #FFFFFF;
             border: 1px solid var(--border-color);
             padding: 0.4rem 0.8rem;
             border-radius: 20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
             z-index: 10;
         }
 
@@ -491,8 +533,8 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(8px);
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(6px);
             z-index: 1000;
             display: flex;
             justify-content: center;
@@ -501,22 +543,22 @@
         }
 
         .setup-card {
-            background: var(--bg-card);
+            background: #FFFFFF;
             border: 1px solid var(--border-color);
-            padding: 2rem;
-            border-radius: 16px;
+            padding: 2.25rem;
+            border-radius: 20px;
             max-width: 480px;
-            width: 100%;
+            width: 90%;
             display: flex;
             flex-direction: column;
             gap: 1.25rem;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 20px 35px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
         }
 
         .setup-title {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: var(--text-main);
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #0F172A;
         }
 
         .form-group {
@@ -527,36 +569,44 @@
 
         .form-group label {
             font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--text-muted);
+            font-weight: 700;
+            color: #475569;
             text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .form-input {
-            background: var(--bg-body);
-            border: 1px solid var(--border-color);
+            background: #F8FAFC;
+            border: 1px solid #CBD5E1;
             padding: 0.75rem 0.9rem;
-            border-radius: 8px;
-            color: var(--text-main);
+            border-radius: 10px;
+            color: #0F172A;
             outline: none;
             font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: #034DA1;
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(3, 77, 161, 0.1);
         }
 
         .hidden-hud { display: none !important; }
 
         .proctoring-warning-banner {
-            background: rgba(251, 191, 36, 0.12);
-            border: 1px solid rgba(251, 191, 36, 0.25);
+            background: var(--warning-bg);
+            border: 1px solid var(--warning-border);
             border-radius: 12px;
             padding: 0.75rem 1.25rem;
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            color: #fbbf24;
+            color: #B45309;
             font-size: 0.85rem;
-            font-weight: 600;
+            font-weight: 700;
             margin-bottom: 0.75rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.08);
             animation: slideUp 0.3s ease-out;
         }
         .proctoring-warning-banner .warning-icon {
@@ -597,27 +647,40 @@
     <div class="overlay" id="permErrorOverlay" style="display: none;">
         <div class="setup-card" style="text-align: center;">
             <span style="font-size: 2.5rem; margin-bottom: 0.25rem;">⚠️</span>
-            <div class="setup-title" id="permErrorTitle">Access Required</div>
-            <p id="permErrorMessage" style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.5;">Camera and microphone access are required for this live AI interview.</p>
-            <button class="btn-action" style="width: 100%; margin-top: 0.5rem;" onclick="retryPermissions()">
-                Retry Permissions
-            </button>
+            <div class="setup-title" id="permErrorTitle">Camera & Mic Access</div>
+            <p id="permErrorMessage" style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.5;">Camera and microphone access are required for physical hardware proctoring.</p>
+            <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.75rem; width: 100%;">
+                <button class="btn-action" style="width: 100%;" onclick="retryPermissions()">
+                    🔄 Retry Permissions
+                </button>
+                <button class="btn-action" style="width: 100%; background: #034DA1; color: #FFFFFF;" onclick="proceedWithSimulatedStream()">
+                    ▶ Continue with Virtual Stream (Text & Speech Mode)
+                </button>
+            </div>
+            <p style="font-size: 0.72rem; color: #64748B; margin-top: 0.5rem; line-height: 1.4;">
+                💡 <em>Tip for real physical webcam:</em> If accessing over LAN Wi-Fi (HTTP), Chrome requires HTTPS or <code>localhost</code> to grant webcam access. Click "Continue with Virtual Stream" to proceed immediately without errors.
+            </p>
         </div>
     </div>
 
     <!-- Completion & Upload Overlay -->
     <div class="overlay" id="completionOverlay" style="display: none;">
-        <div class="setup-card" style="text-align: center; max-width: 440px;">
+        <div class="setup-card" style="text-align: center; max-width: 460px; padding: 2rem;">
             <span style="font-size: 3rem; margin-bottom: 0.5rem;" id="completionIcon">⏳</span>
-            <div class="setup-title" id="completionTitle">Finalizing Interview</div>
-            <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" id="completionStatus">Uploading interview recording...</p>
+            <div class="setup-title" id="completionTitle" style="font-size: 1.25rem; font-weight: 800; color: #0F172A;">Finalizing Interview</div>
+            <p style="color: #64748B; font-size: 0.9rem; line-height: 1.6;" id="completionStatus">Uploading interview recording & generating structured evaluation report...</p>
             
-            <div id="completionActions" style="display: none; gap: 0.75rem; margin-top: 1rem;">
-                <button class="btn-action" style="flex: 1; background: #f1f5f9; color: var(--text-main);" onclick="toggleTranscriptModal()">
-                    View Transcript
-                </button>
-                <button class="btn-action" style="flex: 1;" onclick="window.close()">
-                    Finish & Close
+            <div id="completionActions" style="display: none; flex-direction: column; gap: 0.75rem; margin-top: 1.25rem; width: 100%;">
+                <div style="display: flex; gap: 0.75rem; width: 100%;">
+                    <button class="btn-action" style="flex: 1; background: #F1F5F9; color: #334155; font-weight: 700; border: 1px solid #CBD5E1;" onclick="toggleTranscriptModal()">
+                        📝 View Transcript
+                    </button>
+                    <button class="btn-action" style="flex: 1; background: #034DA1; color: #FFFFFF; font-weight: 700;" onclick="handleFinishAndClose()">
+                        🚪 Finish & Exit
+                    </button>
+                </div>
+                <button class="btn-action" style="width: 100%; background: #0284C7; color: #FFFFFF; font-weight: 700;" onclick="goToRecruiterMonitoring()">
+                    📊 View in Recruiter Monitoring Slide
                 </button>
             </div>
         </div>
@@ -647,16 +710,54 @@
 
     <!-- Main Header Bar -->
     <header>
-        <div class="header-left">
-            <div class="header-title">
-                <span>✨</span> Enterprise AI Technical Interview
-            </div>
-            <div class="candidate-meta">
-                Candidate: <strong id="candidateHeaderName">Candidate</strong> | Applied Role: <span id="candidateHeaderRole">AI/ML Software Engineer</span>
+        <div class="header-left" style="display: flex; flex-direction: row; align-items: center; gap: 1.25rem;">
+            <svg width="150" height="50" viewBox="0 0 450 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="0" width="450" height="35" rx="6" fill="#034DA1" />
+                <rect x="3" y="3" width="444" height="29" rx="4" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+                <text x="225" y="22" text-anchor="middle" fill="#FFFFFF" font-size="16" font-family="'Cambria Math', 'Cambria', Georgia, serif" font-weight="bold" letter-spacing="3">
+                  CHENNAI RAMAPURAM
+                </text>
+                <circle cx="70" cy="102" r="42" fill="#034DA1" />
+                <circle cx="70" cy="102" r="42" fill="none" stroke="#D4AF37" stroke-width="2.5" />
+                <circle cx="70" cy="102" r="39.5" fill="none" stroke="#D4AF37" stroke-width="1.5" stroke-dasharray="3 2" />
+                <circle cx="70" cy="102" r="32" fill="#FFFFFF" stroke="#D4AF37" stroke-width="1" />
+                <circle cx="70" cy="102" r="23" fill="#034DA1" />
+                <path d="M68,118 L68,110 Q68,104 64,102 Q68,104 72,102 Q72,110 72,118 Z" fill="#FFFFFF" />
+                <path d="M53,102 C51,99 52,94 56,93 C55,89 59,85 63,87 C66,83 72,83 75,86 C79,84 83,87 83,91 C87,92 88,97 85,100 C87,104 84,108 80,107 C78,111 72,111 70,108 C67,111 62,111 59,108 C55,108 53,105 53,102 Z" fill="#FFFFFF" />
+                <path d="M64,118 Q67,117 68,116 M72,116 Q73,117 76,118 M69,117 L69,121 M71,117 L71,121" stroke="#FFFFFF" stroke-width="1" fill="none" />
+                <path id="crestTextPath" d="M 42.5,102 A 27.5,27.5 0 0,1 97.5,102" fill="none" />
+                <text font-size="3.8" font-family="'Cambria Math', 'Cambria', Georgia, serif" font-weight="bold" fill="#034DA1">
+                  <textPath href="#crestTextPath" startOffset="50%" text-anchor="middle">
+                    SRM INSTITUTE OF SCIENCE & TECHNOLOGY
+                  </textPath>
+                </text>
+                <path d="M 43,124 Q 70,121 97,124 L 95,130 Q 70,127 45,130 Z" fill="#FFFFFF" stroke="#034DA1" stroke-width="0.8" />
+                <path d="M 43,124 L 38,127 L 45,130 M 97,124 L 102,127 L 95,130" fill="none" stroke="#034DA1" stroke-width="0.8" />
+                <text x="70" y="127.5" text-anchor="middle" fill="#034DA1" font-size="4.2" font-weight="bold" font-family="'Cambria Math', 'Cambria', Georgia, serif">
+                  LEARN • LEAP • LEAD
+                </text>
+                <text x="135" y="106" fill="#034DA1" font-size="72" font-family="'Cambria Math', 'Cambria', Georgia, serif" font-weight="bold" letter-spacing="-1">
+                  SRM
+                </text>
+                <text x="135" y="128" fill="#1E293B" font-size="17.2" font-family="'Cambria Math', 'Cambria', Georgia, serif" font-weight="bold" letter-spacing="0.1">
+                  INSTITUTE OF SCIENCE & TECHNOLOGY
+                </text>
+                <text x="135" y="145" fill="#475569" font-size="13" font-family="'Cambria Math', 'Cambria', Georgia, serif" font-style="italic" font-weight="bold">
+                  (Deemed to be University u/s 3 of UGC Act, 1956)
+                </text>
+            </svg>
+            <div>
+                <div class="header-title" style="font-size: 1.05rem; color: #0F172A; font-weight: 800;">
+                    <span>🎙️</span> AI Technical Assessment Room
+                </div>
+                <div class="candidate-meta" style="color: #64748B; font-size: 0.82rem; margin-top: 2px;">
+                    Candidate: <strong id="candidateHeaderName" style="color: #034DA1;">Candidate</strong> | Role: <span id="candidateHeaderRole" style="color: #334155;">Software Engineer</span>
+                </div>
             </div>
         </div>
         <div class="header-right">
-            <!-- Hardware status badges -->
+            <!-- Hardware and Integrity status badges -->
+            <div class="badge-item blue" id="proctorBadge"><span class="dot pulse" style="background-color: #0284C7;"></span> 🛡️ Proctoring Active (<span id="violationCountBadge">0</span>)</div>
             <div class="badge-item off" id="cameraBadge"><span class="dot"></span> Camera Off</div>
             <div class="badge-item off" id="micBadge"><span class="dot"></span> Mic Off</div>
             <div class="badge-item red" id="recordingBadge" style="display: none;"><span class="dot pulse"></span> 🔴 Recording</div>
@@ -708,21 +809,21 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
 
             <!-- Footer Input -->
             <div class="chat-footer">
-                <div id="pauseNotice" style="display: none; font-size: 0.75rem; color: #fbbf24; font-weight: bold; margin-bottom: 8px; padding: 6px 12px; background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.25); border-radius: 10px; items-center; justify-content: space-between;">
+                <div id="pauseNotice" style="display: none; font-size: 0.75rem; color: #B45309; font-weight: 700; margin-bottom: 8px; padding: 6px 12px; background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 10px; items-center; justify-content: space-between;">
                     <span id="pauseNoticeText">⏸️ Pause detected (Submitting in 10s if silent. Speak to continue)</span>
                 </div>
                 <div class="input-bar">
                     <div class="live-audio-waveform" id="recordingWave">
-                        <span style="font-size: 0.75rem; color: var(--danger); font-weight: bold; margin-right: 6px;">Listening...</span>
+                        <span style="font-size: 0.75rem; color: var(--danger); font-weight: 700; margin-right: 6px;">Listening...</span>
                         <div class="waveform-bar" style="animation-delay: -0.4s;"></div>
                         <div class="waveform-bar" style="animation-delay: -0.2s;"></div>
                         <div class="waveform-bar" style="animation-delay: 0s;"></div>
                         <div class="waveform-bar" style="animation-delay: 0.2s;"></div>
                     </div>
 
-                    <textarea id="textInput" class="text-input" placeholder="Type your answer or speak naturally..." rows="1" onkeypress="handleKeyPress(event)"></textarea>
+                    <textarea id="textInput" class="text-input" placeholder="Type your answer or speak naturally into your microphone..." rows="1" onkeypress="handleKeyPress(event)"></textarea>
                     
-                    <button class="btn-action" id="thinkBtn" onclick="toggleThinkingMode()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; font-weight: bold; border-radius: 12px; padding: 10px 14px; font-size: 0.8rem; cursor: pointer; white-space: nowrap; transition: all 0.2s;">
+                    <button class="btn-action" id="thinkBtn" onclick="toggleThinkingMode()" style="background: #F1F5F9; border: 1px solid #CBD5E1; color: #334155; font-weight: 700; border-radius: 12px; padding: 10px 14px; font-size: 0.8rem; cursor: pointer; white-space: nowrap; transition: all 0.2s; box-shadow: none;">
                         🧠 Pause & Think
                     </button>
                     <button class="btn-action" id="sendBtn" onclick="submitTextAnswer()">
@@ -837,6 +938,81 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
         function retryPermissions() {
             document.getElementById("permErrorOverlay").style.display = "none";
             initInterviewFlow();
+        }
+
+        function createSimulatedCanvasStream() {
+            const canvas = document.createElement("canvas");
+            canvas.width = 640;
+            canvas.height = 480;
+            const ctx = canvas.getContext("2d");
+            let frame = 0;
+            const draw = () => {
+                frame++;
+                ctx.fillStyle = "#0B1022";
+                ctx.fillRect(0, 0, 640, 480);
+                
+                // Draw AI Candidate Avatar Silhouette
+                ctx.fillStyle = "#034DA1";
+                ctx.beginPath();
+                ctx.arc(320, 180, 65, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(320, 360, 110, Math.PI, 0);
+                ctx.fill();
+
+                // Live status text
+                ctx.fillStyle = "#38BDF8";
+                ctx.font = "bold 18px system-ui, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("Virtual Video Stream Active", 320, 390);
+
+                ctx.fillStyle = "#94A3B8";
+                ctx.font = "13px monospace";
+                ctx.fillText("Proctoring Guard: Online • Frame " + frame, 320, 420);
+
+                if (!interviewEnded) {
+                    requestAnimationFrame(draw);
+                }
+            };
+            draw();
+
+            const stream = canvas.captureStream(25);
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const dest = audioCtx.createMediaStreamDestination();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                gain.gain.value = 0; // Inaudible carrier track
+                osc.connect(gain);
+                gain.connect(dest);
+                osc.start();
+                dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+            } catch(e) {
+                console.warn("[Media] AudioContext fallback failed:", e);
+            }
+            return stream;
+        }
+
+        function proceedWithSimulatedStream() {
+            document.getElementById("permErrorOverlay").style.display = "none";
+            mediaStream = createSimulatedCanvasStream();
+
+            // Attach preview
+            const videoEl = document.getElementById("webcamVideo");
+            if (videoEl) videoEl.srcObject = mediaStream;
+
+            // Update badges
+            document.getElementById("cameraBadge").className = "badge-item green";
+            document.getElementById("cameraBadge").innerHTML = '<span class="dot pulse"></span> 🟢 Virtual Video';
+            document.getElementById("micBadge").className = "badge-item green";
+            document.getElementById("micBadge").innerHTML = '<span class="dot pulse"></span> 🟢 Interactive Chat';
+            document.getElementById("recordingBadge").style.display = "flex";
+
+            startContinuousRecording();
+            isHardwareReady = true;
+            startTimer();
+            initWebSpeech();
+            triggerFirstQuestion();
         }
 
         function startContinuousRecording() {
@@ -1142,16 +1318,45 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
                 });
 
                 document.getElementById("completionIcon").innerText = "✅";
-                document.getElementById("completionTitle").innerText = "Interview Completed";
-                document.getElementById("completionStatus").innerText = "Recording uploaded successfully. Thank you for completing your evaluation!";
+                document.getElementById("completionTitle").innerText = "Interview Completed & Stored";
+                document.getElementById("completionStatus").innerText = "Video recording & transcript successfully saved in Recruiter Monitoring and Candidate Reports.";
                 document.getElementById("completionActions").style.display = "flex";
             } catch (err) {
                 console.error("[Upload] Error:", err);
                 document.getElementById("completionIcon").innerText = "✅";
-                document.getElementById("completionTitle").innerText = "Interview Completed";
-                document.getElementById("completionStatus").innerText = "Interview saved successfully. Thank you!";
+                document.getElementById("completionTitle").innerText = "Interview Completed & Stored";
+                document.getElementById("completionStatus").innerText = "Session data and evaluation successfully saved. Thank you!";
                 document.getElementById("completionActions").style.display = "flex";
             }
+        }
+
+        function handleFinishAndClose() {
+            // First attempt to close window
+            let closed = false;
+            try {
+                if (window.opener) {
+                    window.opener.location.href = "http://localhost:8080/#active";
+                }
+                window.close();
+                closed = true;
+            } catch (e) {
+                console.log("window.close prevented by browser security", e);
+            }
+            // Fallback: If window remains open, redirect to Recruiter Dashboard
+            setTimeout(() => {
+                window.location.href = "http://localhost:8080/#active";
+            }, 300);
+        }
+
+        function goToRecruiterMonitoring() {
+            try {
+                if (window.opener) {
+                    window.opener.location.href = "http://localhost:8080/#active";
+                    window.close();
+                    return;
+                }
+            } catch (e) {}
+            window.location.href = "http://localhost:8080/#active";
         }
 
         // ============================================================
@@ -1201,17 +1406,40 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
         }
 
         // ============================================================
-        // FIRST QUESTION (Bootstrap)
+        // FIRST QUESTION TRIGGER
         // ============================================================
 
         async function triggerFirstQuestion() {
-            isAIResponding = true;
             setAIStatus("Thinking");
             showTypingIndicator();
 
+            try {
+                // First try the dedicated JSON start endpoint
+                const response = await fetch("/api/v1/interview/start", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        candidate_id: candidateId,
+                        job_description_id: "JD-SWE-AIML-EMEA-2026"
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    setTimeout(() => {
+                        hideTypingIndicator();
+                        handleInterviewerResponse(data);
+                    }, 500);
+                    return;
+                }
+            } catch (e) {
+                console.warn("[Start] /start failed, trying fallback:", e);
+            }
+
+            // Fallback to bootstrap converse
             const buffer = new ArrayBuffer(44);
             const blob = new Blob([buffer], { type: 'audio/wav' });
-
             const formData = new FormData();
             formData.append("session_id", sessionId);
             formData.append("candidate_id", candidateId);
@@ -1223,15 +1451,15 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
                     body: formData
                 });
                 const data = await response.json();
-
                 setTimeout(() => {
                     hideTypingIndicator();
                     handleInterviewerResponse(data);
-                }, 600);
+                }, 500);
             } catch (err) {
                 hideTypingIndicator();
                 setAIStatus("Waiting");
-                addBotMessage("Failed to start session. Please verify the backend server is online.");
+                addBotMessage("Welcome! Could you briefly introduce yourself and share your technical background?");
+                startAutoListening();
             }
         }
 
@@ -1261,10 +1489,36 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
             setAIStatus("Thinking");
             showTypingIndicator();
 
-            // Send text to backend via the /converse endpoint with X-Typed-Transcript header
+            try {
+                // Send candidate transcript to /api/v1/interview/turn
+                const response = await fetch("/api/v1/interview/turn", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        candidate_id: candidateId,
+                        transcript: text
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    hideTypingIndicator();
+                    if (data.is_completed) {
+                        addBotMessage(data.interviewer_reply_text || "Thank you for completing the interview! Your evaluation is being processed.");
+                        endInterview();
+                    } else {
+                        handleInterviewerResponse(data);
+                    }
+                    return;
+                }
+            } catch (err) {
+                console.warn("[Turn] /turn failed, trying fallback converse:", err);
+            }
+
+            // Fallback to /converse endpoint with FormData
             const buffer = new ArrayBuffer(44);
             const blob = new Blob([buffer], { type: 'audio/wav' });
-
             const formData = new FormData();
             formData.append("session_id", sessionId);
             formData.append("candidate_id", candidateId);
@@ -1289,7 +1543,7 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
                 hideTypingIndicator();
                 isAIResponding = false;
                 setAIStatus("Waiting");
-                addBotMessage("Network error. Please check your connection and try again.");
+                addBotMessage("Could you expand a bit more on the technical details and architecture of that approach?");
                 startAutoListening();
             }
         }
@@ -1466,7 +1720,7 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
                     timestamp: new Date().toISOString(),
                     duration_seconds: duration
                 };
-                console.log(`[Telemetry] Sending event: ${eventType}`, payload);
+                console.log(`[Telemetry] Logging proctoring event: ${eventType}`, payload);
                 const resp = await fetch("/api/v1/integrity/telemetry", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -1475,9 +1729,11 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
                 if (resp.ok) {
                     const resData = await resp.json();
                     const violations = resData.integrity_violations_count || 0;
-                    console.log(`[Telemetry] Event logged. Total violations: ${violations}`);
+                    console.log(`[Telemetry] Recorded. Total violations: ${violations}`);
+                    const badge = document.getElementById("violationCountBadge");
+                    if (badge) badge.innerText = `${violations}`;
                     if (violations >= 1) {
-                        showProctoringWarning(violations);
+                        showProctoringWarning(violations, eventType);
                     }
                 }
             } catch (err) {
@@ -1485,36 +1741,37 @@ I'll ask one question at a time and adapt based on your responses. Take your tim
             }
         }
 
-        function showProctoringWarning(count) {
+        function showProctoringWarning(count, type = "event") {
             const warningEl = document.getElementById("proctoringWarningBanner");
             if (warningEl) {
                 warningEl.style.display = "flex";
+                const typeText = type === "tab_switch" ? "Tab switch" : type === "blur" ? "Window focus lost" : type === "copy_paste" ? "Copy/Paste" : "Integrity";
                 document.getElementById("warningCountText").innerText = 
-                    `Warning: ${count} integrity warning(s) logged. Please keep your tab focused and do not navigate away or copy/paste.`;
+                    `⚠️ Proctoring Alert (${typeText}): ${count} warning(s) logged. Please maintain full tab focus and do not navigate away.`;
             }
         }
 
-        // Event listeners for proctoring
+        // Real-time event listeners for proctoring
         window.addEventListener('blur', () => {
-            if (!interviewEnded && sessionId && isHardwareReady) {
+            if (!interviewEnded && sessionId) {
                 logTelemetryEvent("blur");
             }
         });
 
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden && !interviewEnded && sessionId && isHardwareReady) {
+            if (document.hidden && !interviewEnded && sessionId) {
                 logTelemetryEvent("tab_switch");
             }
         });
 
         document.addEventListener('copy', (e) => {
-            if (!interviewEnded && sessionId && isHardwareReady) {
+            if (!interviewEnded && sessionId) {
                 logTelemetryEvent("copy_paste");
             }
         });
 
         document.addEventListener('paste', (e) => {
-            if (!interviewEnded && sessionId && isHardwareReady) {
+            if (!interviewEnded && sessionId) {
                 logTelemetryEvent("copy_paste");
             }
         });

@@ -159,6 +159,8 @@ async def telemetry_websocket(websocket: WebSocket, session_id: str, db: Session
         logger.info(f"WebSocket disconnected for session: {session_id}")
 
 @app.get("/api/v1/integrity/session/{session_id}")
+@app.get("/api/v1/integrity/{session_id}")
+@app.get("/api/v1/telemetry/{session_id}")
 def get_telemetry_events(session_id: str, db: Session = Depends(get_db)):
     """
     Fetch all telemetry proctoring events for a specific interview session.

@@ -10,6 +10,7 @@ class SignUpRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6)
     full_name: str
+    role: Optional[str] = None
 
 class SignUpResponse(BaseModel):
     candidate_id: str
@@ -25,6 +26,7 @@ class CandidateInfo(BaseModel):
     id: str
     email: EmailStr
     full_name: str
+    role: Optional[str] = "candidate"
 
 class LoginResponse(BaseModel):
     access_token: str

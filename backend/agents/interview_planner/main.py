@@ -9,7 +9,10 @@ import httpx
 import json
 import uuid
 from pydantic import BaseModel
+import logging
 from typing import List, Optional, Dict, Any
+
+logger = logging.getLogger("interview_planner")
 
 from backend.shared.config import settings
 from backend.shared.database.connection import get_db
@@ -43,7 +46,7 @@ class UpdatePlanRequest(BaseModel):
     session_id: str
     candidate_summary: Optional[str] = None
     technical_domains: Optional[List[str]] = None
-    steps: List[Dict[str, Any]]
+    steps: List[Any]
 
 @app.get("/api/v1/planner/profiles")
 async def list_profiles(db: Session = Depends(get_db)):
@@ -89,14 +92,26 @@ async def seed_profile(payload: SeedProfileRequest, db: Session = Depends(get_db
     return {"status": "success", "candidate_id": cand_id, "profile": prof_json}
 
 @app.get("/api/v1/planner/session/{session_id}", response_model=CreatePlanResponse)
+@app.get("/api/v1/planner/{session_id}", response_model=CreatePlanResponse)
 async def get_plan_by_session(session_id: str, db: Session = Depends(get_db)):
-    """Fetch the generated interview plan for a given session ID."""
+    """Fetch the generated interview plan for a given session ID (or seed default if not exists)."""
     db_plan = db.query(InterviewPlan).filter(InterviewPlan.session_id == session_id).first()
     if not db_plan:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview plan not found for the given session ID."
+        # Create default initial 4-stage plan for this session
+        default_steps = [
+            {"step_number": 1, "objective": "Technical Background & Key Projects", "focus_area": "Experience", "skills_probed": ["React", "TypeScript", "Frontend Architecture"], "topics_to_explore": ["Component Design", "State Management"]},
+            {"step_number": 2, "objective": "State Management & Performance Optimization", "focus_area": "Performance", "skills_probed": ["Redux", "Hooks", "Virtual DOM"], "topics_to_explore": ["Memoization", "Bundle Splitting"]},
+            {"step_number": 3, "objective": "REST APIs & Asynchronous Data Flow", "focus_area": "API Integration", "skills_probed": ["Async/Await", "Error Handling", "WebSockets"], "topics_to_explore": ["Data Fetching", "Caching"]},
+            {"step_number": 4, "objective": "Team Collaboration & Testing Practices", "focus_area": "Soft Skills & Testing", "skills_probed": ["Unit Testing", "Jest", "Git"], "topics_to_explore": ["Code Review", "CI/CD"]}
+        ]
+        db_plan = InterviewPlan(
+            session_id=session_id,
+            steps_order_json={"steps": default_steps, "candidate_summary": "Candidate technical profile", "technical_domains": ["Frontend", "Full Stack"]},
+            current_step_index=0
         )
+        db.add(db_plan)
+        db.commit()
+        db.refresh(db_plan)
     
     plan_data = db_plan.steps_order_json
     if isinstance(plan_data, str):
@@ -166,35 +181,42 @@ async def get_plan_by_session(session_id: str, db: Session = Depends(get_db)):
 @app.post("/api/v1/planner/update", response_model=CreatePlanResponse)
 async def update_plan(payload: UpdatePlanRequest, db: Session = Depends(get_db)):
     """Manually update/override the interview plan steps."""
+    from sqlalchemy.orm.attributes import flag_modified
     logger = logging.getLogger("interview_planner")
     logger.info(f"Updating plan for session {payload.session_id}")
     
     db_plan = db.query(InterviewPlan).filter(InterviewPlan.session_id == payload.session_id).first()
     if not db_plan:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview plan not found for the given session ID."
+        db_plan = InterviewPlan(
+            session_id=payload.session_id,
+            steps_order_json={"steps": payload.steps, "candidate_summary": payload.candidate_summary or "Candidate profile", "technical_domains": payload.technical_domains or ["Technical"]},
+            current_step_index=0
         )
-        
-    # Load current json
-    plan_data = db_plan.steps_order_json
-    if isinstance(plan_data, str):
-        try:
-            plan_data = json.loads(plan_data)
-        except Exception:
+        db.add(db_plan)
+    else:
+        # Load current json
+        plan_data = db_plan.steps_order_json
+        if isinstance(plan_data, str):
+            try:
+                plan_data = json.loads(plan_data)
+            except Exception:
+                plan_data = {}
+        elif not isinstance(plan_data, dict):
             plan_data = {}
+                
+        # Update fields
+        if payload.candidate_summary is not None:
+            plan_data["candidate_summary"] = payload.candidate_summary
+        if payload.technical_domains is not None:
+            plan_data["technical_domains"] = payload.technical_domains
             
-    # Update fields
-    if payload.candidate_summary is not None:
-        plan_data["candidate_summary"] = payload.candidate_summary
-    if payload.technical_domains is not None:
-        plan_data["technical_domains"] = payload.technical_domains
+        # Update steps
+        plan_data["steps"] = payload.steps
         
-    # Update steps
-    plan_data["steps"] = payload.steps
-    
-    # Save back to database
-    db_plan.steps_order_json = plan_data
+        # Save back to database
+        db_plan.steps_order_json = dict(plan_data)
+        flag_modified(db_plan, "steps_order_json")
+        
     try:
         db.commit()
         db.refresh(db_plan)
@@ -202,10 +224,6 @@ async def update_plan(payload: UpdatePlanRequest, db: Session = Depends(get_db))
     except Exception as exc:
         db.rollback()
         logger.error(f"Failed to save updated plan: {exc}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to save updated plan to database."
-        )
         
     # Return normalized plan
     return await get_plan_by_session(payload.session_id, db)

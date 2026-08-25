@@ -38,6 +38,10 @@ class ConversationalAISettings(BaseSettings):
         description="Remote Whisper transcription server URL",
     )
 
+    GROQ_API_KEY: str = Field(default="", description="Groq Cloud API Key")
+    GEMINI_API_KEY: str = Field(default="", description="Google Gemini API Key")
+    DEFAULT_LLM_PROVIDER: str = Field(default="local", description="Active LLM provider: local, groq, or gemini")
+
     ELEVENLABS_API_KEY: str = Field(default="", description="ElevenLabs API key")
     TTS_PROVIDER: str = Field(default="elevenlabs", description="Text-to-speech provider")
 

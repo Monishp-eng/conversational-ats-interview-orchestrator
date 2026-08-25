@@ -199,14 +199,8 @@ class FileValidator:
                 doc.close()
             except FileValidationError:
                 raise
-            except pymupdf.PasswordError:
-                raise FileValidationError(
-                    code="UNREADABLE_PDF",
-                    description="PDF file is password-protected or encrypted.",
-                    recommended_action="Please remove password protection from the PDF and upload again."
-                )
             except Exception as exc:
-                if "password" in str(exc).lower():
+                if "password" in str(exc).lower() or "encrypted" in str(exc).lower():
                     raise FileValidationError(
                         code="UNREADABLE_PDF",
                         description="PDF file is password-protected or encrypted.",

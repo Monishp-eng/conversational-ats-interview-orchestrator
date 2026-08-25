@@ -15,6 +15,10 @@ class SharedSettings(BaseSettings):
         extra="ignore"
     )
 
+    GROQ_API_KEY: Optional[str] = None
+    GEMINI_API_KEY: Optional[str] = None
+    DEFAULT_LLM_PROVIDER: str = "local"
+
     # Local Service Ports & Connection URLs
     PORT: int = Field(default=8000, description="Local running port for the FastAPI agent")
     ENVIRONMENT: str = Field(
@@ -65,7 +69,8 @@ class SharedSettings(BaseSettings):
     SMTP_PORT: int = Field(default=587, description="SMTP server port")
     SMTP_USERNAME: Optional[str] = Field(default=None, description="SMTP authentication username")
     SMTP_PASSWORD: Optional[str] = Field(default=None, description="SMTP authentication password")
-    SMTP_FROM_EMAIL: str = Field(default="noreply@example.com", description="Default sender email address")
+    SMTP_FROM_EMAIL: str = Field(default="monishpandian2006@gmail.com", description="Default sender email address")
+    RECRUITER_EMAIL: str = Field(default="monishpandian2006@gmail.com", description="Default recruiter scorecard recipient")
     RESEND_API_KEY: Optional[str] = Field(default=None, description="Resend service API Key")
 
 # Singleton instance of settings

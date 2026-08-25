@@ -119,6 +119,8 @@ async def get_memory(
     except Exception as exc:
         raise HTTPException(status_code=404, detail=f"Memory not found: {str(exc)}") from exc
 
+from backend.shared.models.db_models import EvaluationResult, InterviewSession, Message, TelemetryEvent, Candidate
+
 @router.post("/upload-recording")
 async def upload_recording(
     session_id: str = Form(...),
@@ -126,18 +128,141 @@ async def upload_recording(
     db: Session = Depends(get_db)
 ):
     """
-    Saves candidate full interview video recording to disk.
+    Saves candidate full interview video recording to disk and links it to the session.
     """
     try:
         import os
         recordings_dir = os.path.join(os.path.dirname(__file__), "recordings")
         os.makedirs(recordings_dir, exist_ok=True)
-        filename = video.filename or f"interview_{session_id}.webm"
-        file_path = os.path.join(recordings_dir, f"{session_id}_{filename}")
+        filename = f"{session_id}_interview_recording.webm"
+        file_path = os.path.join(recordings_dir, filename)
         contents = await video.read()
         with open(file_path, "wb") as f:
             f.write(contents)
-        return {"status": "success", "file_path": file_path, "message": "Recording uploaded successfully."}
+
+        video_url = f"/recordings/{filename}"
+
+        # Link video URL to EvaluationResult
+        eval_res = db.query(EvaluationResult).filter(EvaluationResult.session_id == session_id).first()
+        if eval_res:
+            eval_res.report_url = video_url
+            if eval_res.report_json and isinstance(eval_res.report_json, dict):
+                eval_res.report_json["video_url"] = video_url
+            db.commit()
+
+        # Update session status
+        session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+        if session:
+            session.status = "Completed"
+            db.commit()
+
+        return {
+            "status": "success",
+            "file_path": file_path,
+            "video_url": video_url,
+            "message": "Recording uploaded and stored in Recruiter Monitoring."
+        }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed to upload recording: {str(exc)}") from exc
+
+
+@router.get("/sessions")
+async def get_all_sessions(db: Session = Depends(get_db)):
+    """
+    Returns list of all interview sessions with candidate details, status, and recordings.
+    """
+    try:
+        import os
+        recordings_dir = os.path.join(os.path.dirname(__file__), "recordings")
+        sessions = db.query(InterviewSession).order_by(InterviewSession.created_at.desc()).all()
+        results = []
+        for s in sessions:
+            cand = db.query(Candidate).filter(Candidate.id == s.candidate_id).first()
+            eval_res = db.query(EvaluationResult).filter(EvaluationResult.session_id == s.id).first()
+            violations = db.query(TelemetryEvent).filter(TelemetryEvent.session_id == s.id).count()
+            msg_count = db.query(Message).filter(Message.session_id == s.id).count()
+            
+            # Check if video recording exists on disk
+            rec_filename = f"{s.id}_interview_recording.webm"
+            rec_exists = os.path.exists(os.path.join(recordings_dir, rec_filename))
+            video_url = f"/recordings/{rec_filename}" if rec_exists else (eval_res.report_url if eval_res and eval_res.report_url else None)
+
+            results.append({
+                "session_id": s.id,
+                "candidate_id": s.candidate_id,
+                "candidate_name": cand.full_name if cand else "Candidate",
+                "email": cand.email if cand else f"{s.candidate_id}@example.com",
+                "status": s.status or "Active",
+                "created_at": str(s.created_at) if s.created_at else "",
+                "video_url": video_url,
+                "has_recording": rec_exists or bool(video_url),
+                "violations_count": violations,
+                "messages_count": msg_count,
+                "overall_score": eval_res.overall_score if eval_res else None,
+                "decision": eval_res.final_decision if eval_res else None,
+            })
+        return results
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch sessions: {str(exc)}") from exc
+
+
+@router.get("/session/{session_id}/details")
+async def get_session_monitoring_details(session_id: str, db: Session = Depends(get_db)):
+    """
+    Returns full transcript messages, telemetry events, and video recording info for a session.
+    """
+    try:
+        import os
+        recordings_dir = os.path.join(os.path.dirname(__file__), "recordings")
+        session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+
+        cand = db.query(Candidate).filter(Candidate.id == session.candidate_id).first()
+        messages = db.query(Message).filter(Message.session_id == session_id).order_by(Message.created_at.asc()).all()
+        telemetry = db.query(TelemetryEvent).filter(TelemetryEvent.session_id == session_id).order_by(TelemetryEvent.timestamp.desc()).all()
+        eval_res = db.query(EvaluationResult).filter(EvaluationResult.session_id == session_id).first()
+
+        rec_filename = f"{session_id}_interview_recording.webm"
+        rec_exists = os.path.exists(os.path.join(recordings_dir, rec_filename))
+        video_url = f"/recordings/{rec_filename}" if rec_exists else (eval_res.report_url if eval_res and eval_res.report_url else None)
+
+        return {
+            "session_id": session.id,
+            "candidate_id": session.candidate_id,
+            "candidate_name": cand.full_name if cand else "Candidate",
+            "email": cand.email if cand else "",
+            "status": session.status,
+            "video_url": video_url,
+            "has_recording": rec_exists or bool(video_url),
+            "transcript": [
+                {
+                    "id": m.id,
+                    "sender": m.sender,
+                    "content": m.content,
+                    "created_at": str(m.created_at) if m.created_at else ""
+                } for m in messages
+            ],
+            "telemetry_events": [
+                {
+                    "event_type": t.event_type,
+                    "duration_seconds": t.duration_seconds,
+                    "timestamp": str(t.timestamp) if t.timestamp else ""
+                } for t in telemetry
+            ],
+            "evaluation": {
+                "overall_score": eval_res.overall_score if eval_res else None,
+                "decision": eval_res.final_decision if eval_res else None,
+                "technical_score": eval_res.technical_score if eval_res else None,
+                "communication_score": eval_res.communication_score if eval_res else None,
+                "integrity_score": eval_res.integrity_score if eval_res else None,
+                "resume_score": eval_res.resume_score if eval_res else None,
+                "summary": eval_res.report_json.get("summary", "") if eval_res and eval_res.report_json and isinstance(eval_res.report_json, dict) else ""
+            } if eval_res else None
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch session details: {str(exc)}") from exc
+
 

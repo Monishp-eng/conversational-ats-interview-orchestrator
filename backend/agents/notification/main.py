@@ -134,9 +134,13 @@ def send_email_background(log_id: str, recipient: str, subject: str, html_conten
         elif settings.SMTP_HOST and (settings.SMTP_USERNAME or settings.SMTP_HOST != "localhost"):
             logger.info(f"Attempting to send email via SMTP ({settings.SMTP_HOST}:{settings.SMTP_PORT})...")
             
+            username = settings.SMTP_USERNAME.strip().strip('"').strip("'") if settings.SMTP_USERNAME else None
+            password = settings.SMTP_PASSWORD.replace(" ", "").strip().strip('"').strip("'") if settings.SMTP_PASSWORD else None
+            sender_from = username or settings.SMTP_FROM_EMAIL or "monishpandian2006@gmail.com"
+            
             msg = MIMEMultipart("alternative")
             msg["Subject"] = subject
-            msg["From"] = settings.SMTP_FROM_EMAIL
+            msg["From"] = sender_from
             msg["To"] = recipient
             
             part = MIMEText(html_content, "html")
@@ -144,33 +148,30 @@ def send_email_background(log_id: str, recipient: str, subject: str, html_conten
             
             # Send via SMTP (handle SSL port 465 vs STARTTLS port 587 with automatic fallback)
             try:
-                username = settings.SMTP_USERNAME.strip().strip('"').strip("'") if settings.SMTP_USERNAME else None
-                password = settings.SMTP_PASSWORD.replace(" ", "").strip().strip('"').strip("'") if settings.SMTP_PASSWORD else None
                 if settings.SMTP_PORT == 465:
                     with smtplib.SMTP_SSL(settings.SMTP_HOST, 465, timeout=10.0) as server:
                         if username and password:
                             server.login(username, password)
-                        server.sendmail(settings.SMTP_FROM_EMAIL, [recipient], msg.as_string())
+                        server.sendmail(sender_from, [recipient], msg.as_string())
                 else:
                     try:
                         with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=8.0) as server:
                             if username and password:
                                 server.starttls()
                                 server.login(username, password)
-                            server.sendmail(settings.SMTP_FROM_EMAIL, [recipient], msg.as_string())
+                            server.sendmail(sender_from, [recipient], msg.as_string())
                     except Exception as starttls_err:
-                        # If port 587 times out or fails (common ISP block), auto-try SSL on port 465
                         logger.warning(f"Port {settings.SMTP_PORT} failed ({starttls_err}), retrying with SSL on port 465...")
                         with smtplib.SMTP_SSL(settings.SMTP_HOST, 465, timeout=10.0) as server:
                             if username and password:
                                 server.login(username, password)
-                            server.sendmail(settings.SMTP_FROM_EMAIL, [recipient], msg.as_string())
+                            server.sendmail(sender_from, [recipient], msg.as_string())
             except Exception as final_err:
                 raise Exception(f"SMTP delivery failed: {final_err}")
             
             email_log.status = "sent"
             email_log.error_message = None
-            logger.info("Email sent successfully via SMTP.")
+            logger.info(f"Email sent successfully via SMTP to {recipient}")
             
         # Scenario 3: Fallback Mock sending (Logs to terminal/console)
         else:
